@@ -1,7 +1,7 @@
-# VelocityX â€” Ultimate Street Racing
+# VelocityX Ã¢â‚¬â€ Ultimate Street Racing
 
 > **An original, open-source 3D browser street racing game built with Babylon.js (WebGPU / WebGL 2), React, TypeScript, and Vite.**  
-> **Lead Developer & Creator:** [Ayush Bhushan](https://github.com/Codewizard1312) (B.Tech CSE â€” AI & ML)
+> **Lead Developer & Creator:** [Ayush Bhushan](https://github.com/Codewizard1312) (B.Tech CSE Ã¢â‚¬â€ AI & ML)
 
 ![VelocityX Banner](https://img.shields.io/badge/VelocityX-Ultimate%20Street%20Racing-00e5ff?style=for-the-badge&logo=webgl)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178c6?style=flat-square)
@@ -13,7 +13,7 @@
 
 ## Overview
 
-**VelocityX** delivers real-time 3D arcade street racing directly in any modern browser â€” no mandatory install, no paid APIs, no ripped commercial assets, and full offline single-player progression saved locally in IndexedDB.
+**VelocityX** delivers real-time 3D arcade street racing directly in any modern browser Ã¢â‚¬â€ no mandatory install, no paid APIs, no ripped commercial assets, and full offline single-player progression saved locally in IndexedDB.
 
 ### Key Features
 
@@ -29,18 +29,18 @@
   - **Class A (Elite):** Titan V12, Eclipse RS, Thunderbolt X
   - **Class S (Hyper):** Apex One, Nova R, **Velocity HyperX** (unlocked starter flagship with X-blade LED tail lights, LMP dorsal fin, dual high-mount exhausts, carbon aero & rear wing)
 - **6 Distinct Environments:**
-  1. **Himalayan Drift** (Alpine Coast & Peaks) â€” overcast cliffs, snow peaks, ocean bay, tunnels, cones/barriers, hovering patrol helicopter & security cruiser
-  2. **Tokyo Neon Streets** (Shibuya Overdrive) â€” night wet reflective expressway & neon towers
-  3. **Dubai Desert Rush** (Mirage Skyline) â€” sunset dunes & supertall glass skyline
-  4. **Monaco Coastal Circuit** (Riviera Crown) â€” Mediterranean harbor chicanes & tunnel
-  5. **Singapore Midnight** (Marina Voltage) â€” thunderstorm illuminated bayfront circuit
-  6. **Grand Prix Arena** (Velocity GP Circuit) â€” championship grandstands & apex curbs
+  1. **Himalayan Drift** (Alpine Coast & Peaks) Ã¢â‚¬â€ overcast cliffs, snow peaks, ocean bay, tunnels, cones/barriers, hovering patrol helicopter & security cruiser
+  2. **Tokyo Neon Streets** (Shibuya Overdrive) Ã¢â‚¬â€ night wet reflective expressway & neon towers
+  3. **Dubai Desert Rush** (Mirage Skyline) Ã¢â‚¬â€ sunset dunes & supertall glass skyline
+  4. **Monaco Coastal Circuit** (Riviera Crown) Ã¢â‚¬â€ Mediterranean harbor chicanes & tunnel
+  5. **Singapore Midnight** (Marina Voltage) Ã¢â‚¬â€ thunderstorm illuminated bayfront circuit
+  6. **Grand Prix Arena** (Velocity GP Circuit) Ã¢â‚¬â€ championship grandstands & apex curbs
 - **9 Playable Game Modes:** Quick Race, Career Mode (9 events / 3 chapters), Time Trial, Drift Challenge, Elimination Race, Checkpoint Rush, Championship (3-race points series), Ghost Racing, and Free Drive.
-- **Fixed-Timestep (60 Hz) Arcade Physics:** Torque curves, 6â€“8 speed auto/manual transmission, lateral grip, handbrake drifting with combo multiplier & nitro recharge, 4-stage Nitro (**Standard**, **Perfect**, **Maximum**, **Hyper Shockwave**), ramps/airtime, boost pads, surface/weather grip, wall bounce recovery, and vehicle-to-vehicle collisions.
+- **Fixed-Timestep (60 Hz) Arcade Physics:** Torque curves, 6Ã¢â‚¬â€œ8 speed auto/manual transmission, lateral grip, handbrake drifting with combo multiplier & nitro recharge, 4-stage Nitro (**Standard**, **Perfect**, **Maximum**, **Hyper Shockwave**), ramps/airtime, boost pads, surface/weather grip, wall bounce recovery, and vehicle-to-vehicle collisions.
 - **Interactive 3D Showroom Garage:** Rotate/zoom turntable, live paint/accent/caliper/wheel/decal customization, and 5-level performance tuning upgrades.
 - **Controls:** Full keyboard (remappable), Gamepad API (Xbox/PS standard mapping), Mobile multitouch landscape controls (buttons, virtual wheel, tilt option), and optional TouchDrive assist.
 - **Adaptive AI & Telemetry:** Rule-based spline AI opponents with 5 personalities (`aggressive`, `defensive`, `technical`, `balanced`, `risk-taking`), plus honest client-side statistical ML skill estimation, driving style classification, lap prediction, and SVG telemetry charts.
-- **Procedural Web Audio Synthesizer:** RPM-mapped harmonic engine, turbo whine, nitro burst/shockwave, tire screech, wind, rain ambience, collisions, horn, countdown, and UI effects â€” 100% original and offline-ready.
+- **Procedural Web Audio Synthesizer:** RPM-mapped harmonic engine, turbo whine, nitro burst/shockwave, tire screech, wind, rain ambience, collisions, horn, countdown, and UI effects Ã¢â‚¬â€ 100% original and offline-ready.
 - **IndexedDB Persistence:** Saves driver profile, credits, XP, levels, unlocked vehicles, upgrades, customizations, career stars, achievements, local leaderboards, and best-lap ghost replays. Supports JSON export/import.
 
 ---
@@ -93,7 +93,7 @@ velocityx/
 ### AI / ML Transparency
 
 - **Opponents:** Rule-based spline navigation with look-ahead curvature braking, lane overtaking, collision avoidance, mild rubber-banding, and nitro logic.
-- **Adaptive Skill Estimator:** Deterministic online statistical feature extractor computing a Player Skill Index (`0â€“100`), driving style (`Apex Precision`, `Drift Specialist`, `Nitro Aggressor`, `Balanced Racer`, `Rookie Explorer`), and adaptive opponent offset. *Offline deep reinforcement learning is intentionally not claimed here.*
+- **Adaptive Skill Estimator:** Deterministic online statistical feature extractor computing a Player Skill Index (`0Ã¢â‚¬â€œ100`), driving style (`Apex Precision`, `Drift Specialist`, `Nitro Aggressor`, `Balanced Racer`, `Rookie Explorer`), and adaptive opponent offset. *Offline deep reinforcement learning is intentionally not claimed here.*
 
 ---
 
@@ -127,7 +127,7 @@ npm run preview    # Preview production bundle
 ## Developer & License
 
 **Created & Developed by:** **Ayush Bhushan** (`Codewizard1312`)  
-**License:** [MIT License](./LICENSE) â€” Open-source original code. See [ASSET_CREDITS.md](./ASSET_CREDITS.md) for asset attribution.
+**License:** [MIT License](./LICENSE) Ã¢â‚¬â€ Open-source original code. See [ASSET_CREDITS.md](./ASSET_CREDITS.md) for asset attribution.
 
 
 ## Actual Gameplay Screenshots (Captured via Playwright Chromium WebGL 2)

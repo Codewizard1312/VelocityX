@@ -14,6 +14,7 @@ import {
 import type { GraphicsSettings, VehicleCustomization, VehicleSpec } from '../types/game';
 import { createGraphicsEngine, type EngineInstance } from './engineFactory';
 import { createCarbonTexture, createPlateTexture, type TextureBundle } from '../rendering/textures';
+import { applyProceduralIBL } from '../rendering/environmentIBL';
 import {
   applyCustomizationToRig,
   buildVehicleRig,
@@ -45,14 +46,15 @@ export class ShowroomController {
 
     const scene = new Scene(this.instance.engine);
     scene.clearColor = new Color4(0.035, 0.045, 0.075, 1);
+    applyProceduralIBL(scene, '#162848', '#0e1628', '#06080f', '#00d8ff', 1.35);
     this.scene = scene;
 
     const cam = new ArcRotateCamera(
       'showroom-cam',
-      -Math.PI * 0.72,
-      Math.PI * 0.39,
-      interactive ? 6.8 : 6.1,
-      new Vector3(0, 0.85, 0),
+      Math.PI * 0.28,
+      Math.PI * 0.37,
+      interactive ? 7.6 : 7.0,
+      new Vector3(0.45, 0.72, 0),
       scene,
     );
     cam.lowerRadiusLimit = 4.2;
@@ -66,21 +68,21 @@ export class ShowroomController {
 
     // Cinematic dark motorsport studio lighting
     const hemi = new HemisphericLight('sh-hemi', new Vector3(0, 1, 0), scene);
-    hemi.intensity = 0.85;
+    hemi.intensity = 1.35;
     hemi.diffuse = Color3.FromHexString('#94b8e8');
     hemi.groundColor = Color3.FromHexString('#111622');
 
     const key = new DirectionalLight('sh-key', new Vector3(-0.5, -0.8, 0.6), scene);
-    key.intensity = 2.0;
+    key.intensity = 3.2;
     key.diffuse = Color3.FromHexString('#ffffff');
 
     const rimBlue = new PointLight('sh-rim-b', new Vector3(-5, 3, -5), scene);
     rimBlue.diffuse = Color3.FromHexString('#00c8ff');
-    rimBlue.intensity = 18;
+    rimBlue.intensity = 28;
 
     const rimRed = new PointLight('sh-rim-r', new Vector3(5, 2.2, -4), scene);
     rimRed.diffuse = Color3.FromHexString('#ff1e56');
-    rimRed.intensity = 12;
+    rimRed.intensity = 20;
 
     // Rotating dark metallic turntable platform
     const floor = MeshBuilder.CreateCylinder('sh-floor', { height: 0.2, diameter: 24, tessellation: 48 }, scene);
@@ -131,7 +133,7 @@ export class ShowroomController {
           wheelSpin: 0,
           suspensionBounce: 0,
           braking: false,
-          headlightsOn: true,
+          headlightsOn: false,
           nitroMode: 'none',
           timeSec: time,
         });
@@ -178,3 +180,4 @@ export class ShowroomController {
     this.instance = null;
   }
 }
+

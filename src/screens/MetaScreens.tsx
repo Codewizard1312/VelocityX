@@ -42,7 +42,7 @@ const ScreenShell: React.FC<{ title: string; subtitle: string; onBack: () => voi
 export const CareerScreen: React.FC = () => {
   const { save, setScreen, startQuickRace } = useGameStore();
   return (
-    <ScreenShell title="CAREER MODE" subtitle="3 Chapters · 9 Events · Earn Credits, XP & Stars" onBack={() => setScreen('menu')}>
+    <ScreenShell title="CAREER MODE" subtitle="3 Chapters Â· 9 Events Â· Earn Credits, XP & Stars" onBack={() => setScreen('menu')}>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 14 }}>
         {CAREER_EVENTS.map((ev) => {
           const stars = save.profile.careerStars[ev.id] ?? 0;
@@ -50,11 +50,11 @@ export const CareerScreen: React.FC = () => {
           return (
             <div key={ev.id} className="vx-panel" style={{ padding: 16, borderTop: `3px solid ${track.palette.accentColor}` }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: '#94a3b8' }}>
-                <span>CHAPTER {ev.chapter} · {ev.mode.toUpperCase()}</span>
+                <span>CHAPTER {ev.chapter} Â· {ev.mode.toUpperCase()}</span>
                 <span style={{ color: '#ffd740' }}>CLASS {ev.vehicleClass}</span>
               </div>
               <div style={{ fontFamily: 'var(--font-hud)', fontSize: 18, fontWeight: 700, marginTop: 4 }}>{ev.title}</div>
-              <div style={{ fontSize: 12, color: '#cbd5e1', marginTop: 2 }}>{track.name} · {ev.targetText}</div>
+              <div style={{ fontSize: 12, color: '#cbd5e1', marginTop: 2 }}>{track.name} Â· {ev.targetText}</div>
               <div style={{ display: 'flex', gap: 4, marginTop: 8 }}>
                 {[0, 1, 2].map((i) => (
                   <Star key={i} size={16} color={i < stars ? '#ffd740' : '#475569'} fill={i < stars ? '#ffd740' : 'none'} />
@@ -62,7 +62,7 @@ export const CareerScreen: React.FC = () => {
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 12 }}>
                 <span style={{ fontSize: 12, color: '#ffe082' }}>
-                  +{formatCredits(ev.rewardCredits)} CR · {ev.rewardXp} XP
+                  +{formatCredits(ev.rewardCredits)} CR Â· {ev.rewardXp} XP
                 </span>
                 <button
                   className="vx-btn vx-btn-primary"
@@ -281,7 +281,7 @@ export const SettingsScreen: React.FC = () => {
 export const CreditsScreen: React.FC = () => {
   const { setScreen } = useGameStore();
   return (
-    <ScreenShell title="DEVELOPER & CREDITS" subtitle="VelocityX — Open-Source Street Racing Project" onBack={() => setScreen('menu')}>
+    <ScreenShell title="DEVELOPER & CREDITS" subtitle="VelocityX â€” Open-Source Street Racing Project" onBack={() => setScreen('menu')}>
       <div style={{ display: 'grid', gridTemplateColumns: '1.1fr 1fr', gap: 18 }}>
         <div className="vx-panel" style={{ padding: 24, borderTop: '4px solid #00e5ff' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -289,7 +289,7 @@ export const CreditsScreen: React.FC = () => {
             <div>
               <div style={{ fontSize: 11, color: '#00e5ff', letterSpacing: '0.2em', fontWeight: 700 }}>LEAD DEVELOPER & CREATOR</div>
               <div style={{ fontFamily: 'var(--font-display)', fontSize: 28, fontWeight: 900 }}>Ayush Bhushan</div>
-              <div style={{ fontSize: 13, color: '#94a3b8' }}>B.Tech CSE (AI & ML) · GitHub: <strong style={{ color: '#fff' }}>Codewizard1312</strong></div>
+              <div style={{ fontSize: 13, color: '#94a3b8' }}>B.Tech CSE (AI & ML) Â· GitHub: <strong style={{ color: '#fff' }}>Codewizard1312</strong></div>
             </div>
           </div>
           <p style={{ marginTop: 16, fontSize: 14, lineHeight: 1.6, color: '#cbd5e1' }}>
@@ -307,13 +307,13 @@ export const CreditsScreen: React.FC = () => {
           <div className="vx-panel" style={{ padding: 18 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#ffd740', fontFamily: 'var(--font-hud)', fontSize: 13 }}><Code2 size={16} /> TECHNOLOGY STACK</div>
             <div style={{ fontSize: 13, color: '#cbd5e1', marginTop: 8, lineHeight: 1.7 }}>
-              Babylon.js 7 (WebGPU / WebGL2) · React 19 · TypeScript · Vite 6 · Zustand · IndexedDB (idb) · Web Audio API · Vitest · ESLint · Prettier · Vercel Free Tier
+              Babylon.js 7 (WebGPU / WebGL2) Â· React 19 Â· TypeScript Â· Vite 6 Â· Zustand Â· IndexedDB (idb) Â· Web Audio API Â· Vitest Â· ESLint Â· Prettier Â· Vercel Free Tier
             </div>
           </div>
           <div className="vx-panel" style={{ padding: 18 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#00e676', fontFamily: 'var(--font-hud)', fontSize: 13 }}><Shield size={16} /> AI / ML & ASSET TRANSPARENCY</div>
             <p style={{ fontSize: 12, color: '#94a3b8', marginTop: 6, lineHeight: 1.55 }}>
-              Opponents use rule-based spline look-ahead, corner curvature braking, overtaking, and nitro logic.
+              Opponents use rule-based spline look-ahead, corner curvature braking, overtaking, and nitro logic, alongside an optional offline-trained OpenAI-ES neural policy (ml/train_policy.py).
               Player skill estimation and driving-style classification run via deterministic statistical telemetry
               analysis in the browser. All 3D vehicles, environments, textures, and audio are procedurally
               generated original works under the MIT license.

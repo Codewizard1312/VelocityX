@@ -48,6 +48,8 @@ import {
   type VehicleRig,
 } from '../rendering/vehicleBuilder';
 import { buildTrackEnvironment, type BuiltTrack } from '../rendering/trackBuilder';
+import { PerfMonitor } from '../utils/perfMonitor';
+import { RapierPhysicsAdapter } from '../physics/rapierAdapter';
 
 export interface RaceLaunchConfig {
   mode: GameMode;
@@ -130,6 +132,10 @@ export class RaceController {
   private isReplay = false;
   private replayPlaybackMs = 0;
   private replaySpeed = 1;
+  private perfMonitor = new PerfMonitor();
+  private rapier = new RapierPhysicsAdapter();
+  private sparkSystem: ParticleSystem | null = null;
+  private loadStartMs = performance.now();
   private onResize?: () => void;
 
   getSpline(): TrackSpline { return this.spline; }
@@ -275,6 +281,8 @@ export class RaceController {
     this.input.attach();
     this.audio = new AudioEngine(config.settings.audio);
     this.audio.unlock();
+    this.rapier.init(this.spline).then((st) => { if (st.active) { this.rapier.registerVehicle('player', this.playerState); this.opponents.forEach((o) => this.rapier.registerVehicle(o.meta.id, o.meta.state)); } }).catch(() => undefined);
+    this.perfMonitor.setAssetLoadMs(performance.now() - this.loadStartMs);
     callbacks.onProgress?.(100, 'READY');
 
     const engine = this.instance.engine;
@@ -305,6 +313,15 @@ export class RaceController {
     smoke.gravity = new Vector3(0, 1.8, 0);
     smoke.start();
     this.smokeSystem = smoke;
+    const sparks = new ParticleSystem('collision-sparks', 120, this.scene);
+    sparks.particleTexture = this.textures.particleSoft;
+    sparks.emitter = this.playerRig.root.position;
+    sparks.minEmitBox = new Vector3(-0.8, 0.2, -1.5); sparks.maxEmitBox = new Vector3(0.8, 0.5, 1.5);
+    sparks.color1 = new Color4(1, 0.85, 0.25, 1); sparks.color2 = new Color4(1, 0.4, 0.05, 0.9);
+    sparks.colorDead = new Color4(1, 0.1, 0, 0);
+    sparks.minSize = 0.08; sparks.maxSize = 0.22; sparks.minLifeTime = 0.12; sparks.maxLifeTime = 0.28;
+    sparks.emitRate = 0; sparks.gravity = new Vector3(0, -14, 0); sparks.start();
+    this.sparkSystem = sparks;
   }
 
   private rebuildWeatherParticles() {
@@ -378,6 +395,7 @@ export class RaceController {
 
     if (!this.finished) this.raceTimeMs += dt * 1000;
 
+    const physStart = performance.now();
     const FIXED = 1 / 60;
     this.accumulator = Math.min(0.1, this.accumulator + dt);
     const upgradedStats = getUpgradedStats(this.config.vehicle, this.config.upgrades);
@@ -394,6 +412,7 @@ export class RaceController {
       if (ev.hitWall) {
         this.audio.playCollision(0.7); this.input.triggerHaptic(55);
         this.camShake = Math.min(1, this.camShake + 0.45);
+        if (this.sparkSystem) this.sparkSystem.manualEmitCount = 26;
       }
       if (ev.hitBoostPad) { this.audio.playNitroBurst('perfect'); this.showBanner('BOOST PAD!', 0.85); }
       if (ev.landedHard) { this.camShake = Math.min(1, this.camShake + 0.25); this.input.triggerHaptic(30); }
@@ -412,6 +431,7 @@ export class RaceController {
         }
       }
       this.trackPlayerProgress();
+      this.rapier.syncAndStep([{ id: 'player', state: this.playerState }, ...this.opponents.filter((o) => !o.meta.eliminated).map((o) => ({ id: o.meta.id, state: o.meta.state }))]);
       this.checkSpecialModes(FIXED);
     }
 
@@ -461,6 +481,9 @@ export class RaceController {
       );
     }
 
+    const physMs = performance.now() - physStart;
+    this.perfMonitor.recordFrame(dt * 1000, physMs);
+    if (this.scene && this.hudTimer === 0) { this.perfMonitor.snapshot({ drawCalls: 0, activeMeshes: this.scene.getActiveMeshes().length, activeTriangles: Math.round(this.scene.getActiveIndices() / 3) }); }
     this.syncVisuals(pInput.brake > 0.25);
     this.updateCamera(dt, this.input.isLookBack());
     this.pushHud(dt);
@@ -761,7 +784,7 @@ export class RaceController {
     this.disposed = true;
     if (this.onResize) window.removeEventListener('resize', this.onResize);
     this.input?.detach(); this.audio?.dispose();
-    this.smokeSystem?.dispose(); this.weatherSystem?.dispose();
+    this.smokeSystem?.dispose(); this.sparkSystem?.dispose(); this.rapier.dispose(); this.weatherSystem?.dispose();
     this.playerRig?.dispose(); this.ghostRig?.dispose();
     this.opponents.forEach((o) => o.rig.dispose());
     this.builtTrack?.dispose(); this.scene?.dispose(); this.instance?.dispose();

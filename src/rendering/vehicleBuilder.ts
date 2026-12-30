@@ -13,6 +13,7 @@ import type {
   VehicleSpec,
 } from '../types/game';
 import type { TextureBundle } from './textures';
+import { createContactShadowTexture } from './environmentIBL';
 
 export interface VehicleRig {
   root: TransformNode;
@@ -143,6 +144,51 @@ export function buildVehicleRig(
   exhaustMetalMat.albedoColor = new Color3(0.22, 0.24, 0.3);
   exhaustMetalMat.metallic = 0.95;
   exhaustMetalMat.roughness = 0.24;
+
+  // V2.0: Under-car soft contact shadow (grounds the hypercar realistically)
+  if (!isGhost) {
+    const csTex = (scene as any).__vxContactShadow ?? ((scene as any).__vxContactShadow = createContactShadowTexture(scene));
+    const csMat = new StandardMaterial(`${namePrefix}-cs-mat`, scene);
+    csMat.diffuseTexture = csTex;
+    csMat.opacityTexture = csTex;
+    csMat.emissiveColor = Color3.Black();
+    csMat.disableLighting = true;
+    const csPlane = MeshBuilder.CreatePlane(`${namePrefix}-cshadow`, { width: W * 1.18, height: L * 1.15 }, scene);
+    csPlane.rotation.x = Math.PI * 0.5;
+    csPlane.position.set(0, 0.04, 0);
+    csPlane.material = csMat;
+    csPlane.parent = root;
+  }
+
+  // V2.0: Aerodynamic side mirrors & side intake ducts
+  for (const side of [-1, 1]) {
+    const stalk = MeshBuilder.CreateBox(`${namePrefix}-mstalk-${side}`, { width: 0.24, height: 0.04, depth: 0.07 }, scene);
+    stalk.position.set(side * (halfW * 0.72), groundClear + H * 0.62, body.cabinOffsetZ + 0.48);
+    stalk.material = carbonMat;
+    stalk.parent = bodyTilt;
+
+    const mirror = MeshBuilder.CreateBox(`${namePrefix}-mirror-${side}`, { width: 0.18, height: 0.1, depth: 0.2 }, scene);
+    mirror.position.set(side * (halfW * 0.84), groundClear + H * 0.65, body.cabinOffsetZ + 0.48);
+    mirror.material = paintMat;
+    mirror.parent = bodyTilt;
+
+    const intake = MeshBuilder.CreateBox(`${namePrefix}-intake-${side}`, { width: 0.12, height: H * 0.26, depth: L * 0.22 }, scene);
+    intake.position.set(side * (halfW - 0.14), groundClear + H * 0.34, -0.35);
+    intake.material = carbonMat;
+    intake.parent = bodyTilt;
+
+    // Front splitter aero canards
+    const canard = MeshBuilder.CreateBox(`${namePrefix}-canard-${side}`, { width: 0.04, height: 0.16, depth: 0.36 }, scene);
+    canard.position.set(side * (halfW * 0.96), groundClear + 0.09, halfL * 0.86);
+    canard.rotation.z = side * -0.15;
+    canard.material = accentMat;
+    canard.parent = bodyTilt;
+  }
+
+  // V2.0: Clear-coat Fresnel rim boost for richer metallic car paint reflections
+  paintMat.clearCoat.indexOfRefraction = 1.65;
+  paintMat.environmentIntensity = isGhost ? 0.5 : 1.45;
+  glassMat.environmentIntensity = 1.6;
 
   // Low carbon monocoque floor tub
   const floorTub = MeshBuilder.CreateBox(
@@ -299,7 +345,7 @@ export function buildVehicleRig(
       { width: 0.04, height: 0.28, depth: 0.34 },
       scene,
     );
-    f.position.set(u * W * 0.36, groundClear + 0.14, -halfL + 0.04);
+    f.position.set(u * W * 0.36, groundClear + 0.12, -halfL + 0.14);
     f.material = i % 2 === 0 ? accentMat : carbonMat;
     f.parent = bodyTilt;
   }
@@ -309,7 +355,7 @@ export function buildVehicleRig(
     { width: 0.64, height: 0.16 },
     scene,
   );
-  plate.position.set(0, groundClear + 0.21, -halfL - 0.01);
+  plate.position.set(0, groundClear + 0.16, -halfL - 0.15);
   plate.rotation.y = Math.PI;
   plate.material = plateMat;
   plate.parent = bodyTilt;
@@ -425,6 +471,7 @@ export function buildVehicleRig(
       bMat.disableLighting = true;
       bMat.backFaceCulling = false;
       beam.material = bMat;
+      beam.isVisible = false;
       beam.parent = bodyTilt;
       headlightBeams.push(beam);
     }
@@ -725,7 +772,7 @@ export function updateVehicleRigVisuals(
 
   for (const beam of rig.headlightBeams) {
     const bm = beam.material as StandardMaterial | null;
-    if (bm) bm.alpha = params.headlightsOn ? 0.085 : 0;
+    beam.isVisible = false; if (bm) bm.alpha = 0;
   }
 
   const nitroOn = params.nitroMode !== 'none';

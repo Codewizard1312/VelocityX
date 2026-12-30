@@ -1,0 +1,5 @@
+# VelocityX V2.0 — Physics Engine
+
+- **Primary Driving Kernel:** Deterministic pure-TypeScript 60 Hz fixed-timestep arcade simulation (`src/physics/vehiclePhysics.ts`) covering engine torque curves, 6–8 gear ratios (auto/manual), speed-sensitive steering, lateral grip & handbrake drifting, surface/weather grip multipliers, 4-stage Nitro (`standard`, `perfect`, `maximum`, `shockwave`), ramps/airtime, boost pads, forgiving barrier deflection, and car-to-car elastic bump collisions.
+- **Rapier 3D Adapter:** Lazy-loaded `@dimforge/rapier3d-compat` rigid-body & guardrail sensor world (`src/physics/rapierAdapter.ts`) synced at 60 Hz with clean fallback to the pure-TS kernel if WASM initialization fails. Avoids conflicting dual-simulation forces on the vehicle body.
+- **Why Hybrid:** Guarantees instant deterministic Vitest unit testing, zero startup blocking, and rock-solid arcade feel while integrating real Rapier 3D WASM collision infrastructure.

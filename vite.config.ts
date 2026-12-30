@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 
 export default defineConfig({
   plugins: [react()],
+  test: { exclude: ['**/node_modules/**', '**/dist/**', 'tests/e2e/**'] },
   build: {
     target: 'es2022',
     outDir: 'dist',

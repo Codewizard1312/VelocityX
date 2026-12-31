@@ -31,7 +31,7 @@ describe('V7 Shared GLB Fleet & Featured 10 Mapping', () => {
       const buf = fs.readFileSync(glbPath);
       expect(buf.subarray(0, 4).toString('ascii')).toBe('glTF');
       sizes.add(buf.length);
-      if (v.id !== 'velocity-hyperx') {
+      if (v.id !== 'velocity-hyperx' && v.id !== 'vanguard-gtr') {
         expect(meta.lodCount).toBe(2);
         const lodPath = glbPath.replace('model.glb', 'lod1.glb');
         expect(fs.existsSync(lodPath)).toBe(true);

@@ -39,6 +39,7 @@ export class ShowroomController {
   private pipeline: RenderPipeline | null = null;
   private textures: Partial<TextureBundle> = {};
   private disposed = false;
+  private loadToken = 0;
   private autoSpin = true;
   private spinAngle = 0;
   private onResize?: () => void;
@@ -92,12 +93,12 @@ export class ShowroomController {
 
     // === AUTOMOTIVE STUDIO LIGHTING ===
     const hemi = new HemisphericLight('sh-hemi', new Vector3(0, 1, 0), scene);
-    hemi.intensity = 0.9;
+    hemi.intensity = 0.72;
     hemi.diffuse = Color3.FromHexString('#dce6f5');
     hemi.groundColor = Color3.FromHexString('#1e222b');
 
     const key = new DirectionalLight('sh-key', new Vector3(-0.35, -0.85, 0.45), scene);
-    key.intensity = 2.4;
+    key.intensity = 1.75;
     key.diffuse = Color3.FromHexString('#ffffff');
 
     const fill = new PointLight('sh-fill', new Vector3(5.5, 2.4, 4.5), scene);
@@ -252,13 +253,15 @@ export class ShowroomController {
 
   async setVehicle(spec: VehicleSpec, customization: VehicleCustomization) {
     if (!this.scene) return;
-    if (this.rig) {
-      this.rig.dispose();
-      this.rig = null;
-    }
-
+    const token = ++this.loadToken;
+    // Load REAL GLB first, then swap cleanly when ready (no empty turntable flash!)
     // Load REAL Khronos CarConcept.glb for flagship Velocity HyperX (and fallback cleanly if missing)
     const glbRig = await loadRealGlbVehicleRig(this.scene, spec, customization, 'showroom-glb', false);
+    if (token !== this.loadToken || this.disposed) {
+      glbRig?.dispose();
+      return;
+    }
+    if (this.rig) { this.rig.dispose(); this.rig = null; }
     if (glbRig) {
       this.rig = glbRig;
     } else if (this.textures.carbon && this.textures.plate) {

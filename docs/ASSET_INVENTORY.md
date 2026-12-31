@@ -2,8 +2,8 @@
 
 **Total `public/assets/` files:** **77** (**34.30 MB**)
 - **Catalog entries:** 25 (10 featured identities + 15 preserved legacy vehicles)
-- **Unique GLB body meshes:** 25 (`1` artist-authored Khronos `CarConcept.glb` + `24` offline-authored parametric GLBs via `tools/build_vehicle_glbs.py`)
-- **Opponent LOD1 GLB variants:** 24 (`lod1.glb` files — total **49** `.glb` files)
+- **Unique GLB body meshes:** 25 (`2` artist-authored CC BY 4.0 GLBs: Khronos `CarConcept.glb` + SRT Performance™ BMW M4 Competition M Package + `23` offline-authored parametric GLBs)
+- **Opponent LOD1 GLB variants:** 23 (`lod1.glb` files — total **48** `.glb` files)
 - **Real recorded audio clips:** **4** (`OggS`/`Opus` from Wikimedia Commons — Public Domain & CC BY 3.0)
 - **Real HDRIs:** **4** (Poly Haven CC0 1K `.hdr`)
 - **Scanned PBR texture maps:** **18** (6 Poly Haven CC0 sets × 3 maps)
@@ -31,7 +31,7 @@
 | `tempest-zr` | VelocityX `tools/build_vehicle_glbs.py` v2 | MIT (original parametric) | `public/assets/vehicles/tempest-zr/model.glb` | 107,784 | Verified GLB magic & LOD1 | Parametric GLB (procedural fallback only on load error) |
 | `thunderbolt-x` | VelocityX `tools/build_vehicle_glbs.py` v2 | MIT (original parametric) | `public/assets/vehicles/thunderbolt-x/model.glb` | 105,308 | Verified GLB magic & LOD1 | Parametric GLB (procedural fallback only on load error) |
 | `titan-v12` | VelocityX `tools/build_vehicle_glbs.py` v2 | MIT (original parametric) | `public/assets/vehicles/titan-v12/model.glb` | 105,556 | Verified GLB magic & LOD1 | Parametric GLB (procedural fallback only on load error) |
-| `vanguard-gtr` | VelocityX `tools/build_vehicle_glbs.py` v2 | MIT (original parametric) | `public/assets/vehicles/vanguard-gtr/model.glb` | 108,716 | Verified GLB magic & LOD1 | Parametric GLB (procedural fallback only on load error) |
+| `vanguard-gtr` | BMW M4 Competition M Package (SRT Performance™ via Sketchfab `oyM8P` / `coopercodes/bmwGLB`) | **CC BY 4.0** | `public/assets/vehicles/vanguard-gtr/model.glb` | 22,739,084 | Verified HTTP 200 & WebGL2 (206,593 tris, 31 meshes, 28 PBR mats) | Real artist-authored GLB (old parametric `lod1.glb` removed) |
 | `veleno-sv` | VelocityX `tools/build_vehicle_glbs.py` v2 | MIT (original parametric) | `public/assets/vehicles/veleno-sv/model.glb` | 107,496 | Verified GLB magic & LOD1 | Parametric GLB (procedural fallback only on load error) |
 | `venom-gt` | VelocityX `tools/build_vehicle_glbs.py` v2 | MIT (original parametric) | `public/assets/vehicles/venom-gt/model.glb` | 107,116 | Verified GLB magic & LOD1 | Parametric GLB (procedural fallback only on load error) |
 | `venom-gts` | VelocityX `tools/build_vehicle_glbs.py` v2 | MIT (original parametric) | `public/assets/vehicles/venom-gts/model.glb` | 106,724 | Verified GLB magic & LOD1 | Parametric GLB (procedural fallback only on load error) |

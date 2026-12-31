@@ -66,7 +66,7 @@ export function attachVehicleHeadlightCones(
   mat.emissiveColor = new Color3(0.75, 0.88, 1.0);
   mat.diffuseColor = Color3.Black();
   mat.disableLighting = true;
-  mat.alpha = 0.08;
+  mat.alpha = 0;
   mat.backFaceCulling = false;
   mat.alphaMode = 2; // ALPHA_ADD
 
@@ -83,13 +83,14 @@ export function attachVehicleHeadlightCones(
     cone.isPickable = false;
     cone.material = mat;
     cone.parent = vehicleRoot;
+    cone.setEnabled(false);
     cones.push(cone);
   }
 
   return {
     headlightCones: cones,
     updateHeadlights: (visible: boolean, wetness: number, fogBoost: number) => {
-      const alpha = visible ? Math.min(0.18, 0.055 + wetness * 0.065 + fogBoost * 0.05) : 0;
+      const alpha = (visible && (wetness > 0.2 || fogBoost > 0.25)) ? Math.min(0.16, 0.035 + wetness * 0.06 + fogBoost * 0.05) : 0;
       mat.alpha = alpha;
       for (const c of cones) c.setEnabled(visible && alpha > 0.01);
     },

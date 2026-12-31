@@ -1,16 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import {
-  Award,
-  Car,
-  ChevronRight,
-  Code2,
-  Coins,
-  Flag,
-  Play,
-  Settings,
-  Trophy,
-  Zap,
-} from 'lucide-react';
+import { ChevronRight, Coins, Play } from 'lucide-react';
 import { useGameStore } from '../gameplay/useGameStore';
 import { getVehicleById, CLASS_COLORS } from '../vehicles/vehicleCatalog';
 import { getTrackById } from '../tracks/trackCatalog';
@@ -26,10 +15,10 @@ export const MainMenuScreen: React.FC = () => {
     paintColor: vehicle.defaultColor,
     accentColor: vehicle.accentColor,
     wheelStyle: 'carbon-blade' as const,
-    wheelColor: '#1c2438',
+    wheelColor: '#cfd6e0',
     decalStyle: 'velocity-pro' as const,
-    caliperColor: vehicle.accentColor,
-    metallic: 0.88,
+    caliperColor: '#ff1744',
+    metallic: 0.92,
     clearcoat: 1.0,
   };
 
@@ -41,289 +30,114 @@ export const MainMenuScreen: React.FC = () => {
     return () => ctrl.dispose();
   }, [vehicle.id]);
 
-  const navItems = [
-    { id: 'race-setup' as const, label: 'Play', icon: Flag, desc: 'Modes & Tracks' },
-    { id: 'career' as const, label: 'Career', icon: Trophy, desc: '9 Events' },
-    { id: 'garage' as const, label: 'Garage', icon: Car, desc: '15 Cars' },
-    { id: 'events' as const, label: 'Events', icon: Zap, desc: 'Live Series' },
-    { id: 'leaderboards' as const, label: 'Rankings', icon: Award, desc: 'Local Times' },
-    { id: 'achievements' as const, label: 'Trophies', icon: Award, desc: `${save.achievements.length}/9` },
-    { id: 'settings' as const, label: 'Settings', icon: Settings, desc: save.settings.graphics.preset },
-    { id: 'credits' as const, label: 'Developer', icon: Code2, desc: 'Ayush Bhushan' },
+  const navLinks = [
+    { id: 'race-setup' as const, label: 'PLAY' },
+    { id: 'career' as const, label: 'CAREER' },
+    { id: 'garage' as const, label: 'GARAGE' },
+    { id: 'events' as const, label: 'CHALLENGES' },
+    { id: 'leaderboards' as const, label: 'LEADERBOARDS' },
+    { id: 'achievements' as const, label: 'TROPHIES' },
+    { id: 'settings' as const, label: 'SETTINGS' },
+    { id: 'credits' as const, label: 'DEVELOPER' },
   ];
 
   return (
-    <div style={{ position: 'relative', width: '100%', height: '100%', overflow: 'hidden', background: '#070a12' }}>
-      {/* Live 3D Showroom Background */}
-      <canvas
-        ref={canvasRef}
-        style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', display: 'block' }}
-      />
+    <div style={{ position: 'relative', width: '100%', height: '100%', overflow: 'hidden', background: '#0e1118' }}>
+      {/* FULL-SCREEN REAL-TIME 3D STUDIO SHOWROOM */}
+      <canvas ref={canvasRef} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', display: 'block' }} />
 
-      {/* Cinematic Vignette */}
+      {/* Ultra-light edge vignette only — keeps ~75% of the car completely unobstructed! */}
       <div
         style={{
           position: 'absolute',
           inset: 0,
           background:
-            'linear-gradient(90deg, rgba(6,9,18,0.88) 0%, rgba(6,9,18,0.34) 48%, rgba(6,9,18,0.68) 100%), linear-gradient(180deg, rgba(6,9,18,0.72) 0%, transparent 25%, rgba(6,9,18,0.86) 100%)',
+            'linear-gradient(90deg, rgba(6,8,14,0.68) 0%, rgba(6,8,14,0) 32%, rgba(6,8,14,0) 80%, rgba(6,8,14,0.35) 100%), linear-gradient(180deg, rgba(6,8,14,0.58) 0%, rgba(6,8,14,0) 20%, rgba(6,8,14,0) 76%, rgba(6,8,14,0.78) 100%)',
           pointerEvents: 'none',
         }}
       />
 
-      {/* Top Header */}
-      <div
-        style={{
-          position: 'relative',
-          zIndex: 2,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          padding: '20px 32px',
-          flexWrap: 'wrap',
-          gap: 12,
-        }}
-      >
+      {/* Minimal Top Bar */}
+      <div style={{ position: 'relative', zIndex: 2, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '18px 34px' }}>
         <div>
-          <div
-            style={{
-              fontFamily: 'var(--font-display)',
-              fontSize: 'clamp(28px, 3.8vw, 44px)',
-              fontWeight: 900,
-              fontStyle: 'italic',
-              letterSpacing: '0.06em',
-              background: 'linear-gradient(90deg, #ffffff 30%, #00e5ff 70%, #ff2e93 100%)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-            }}
-          >
-            VELOCITY<span style={{ WebkitTextFillColor: '#ff1744' }}>X</span>
+          <div style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(26px, 3vw, 38px)', fontWeight: 900, fontStyle: 'italic', letterSpacing: '0.07em', color: '#f5f7fa' }}>
+            VELOCITY<span style={{ color: '#00d9ff' }}>X</span>
           </div>
-          <div style={{ fontSize: 12, letterSpacing: '0.28em', color: '#94a3b8', marginTop: -2 }}>
-            ULTIMATE STREET RACING
-          </div>
+          <div style={{ fontSize: 10, letterSpacing: '0.32em', color: '#94a3b8' }}>ULTIMATE STREET RACING</div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-          <div
-            className="vx-panel"
-            style={{
-              padding: '8px 16px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 10,
-              transform: 'skewX(-10deg)',
-              borderLeft: '3px solid #00e5ff',
-            }}
-          >
-            <div style={{ transform: 'skewX(10deg)' }}>
-              <div style={{ fontSize: 11, color: '#94a3b8', letterSpacing: '0.1em' }}>
-                DRIVER · LV.{save.profile.level}
-              </div>
-              <div style={{ fontFamily: 'var(--font-hud)', fontWeight: 700, fontSize: 15 }}>
-                {save.profile.driverName}
-              </div>
-            </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 20, fontFamily: 'var(--font-hud)' }}>
+          <div style={{ textAlign: 'right' }}>
+            <div style={{ fontSize: 10, color: '#94a3b8', letterSpacing: '0.16em' }}>LV.{save.profile.level} · {save.achievements.length}/9 TROPHIES</div>
+            <div style={{ fontSize: 16, fontWeight: 700, color: '#f5f7fa' }}>{save.profile.driverName}</div>
           </div>
-
-          <div
-            className="vx-panel"
-            style={{
-              padding: '8px 16px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-              transform: 'skewX(-10deg)',
-              borderLeft: '3px solid #ffd740',
-            }}
-          >
-            <Coins size={18} color="#ffd740" style={{ transform: 'skewX(10deg)' }} />
-            <span
-              style={{
-                transform: 'skewX(10deg)',
-                fontFamily: 'var(--font-hud)',
-                fontWeight: 700,
-                fontSize: 16,
-                color: '#ffe082',
-              }}
-            >
-              {formatCredits(save.profile.credits)} CR
-            </span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 14px', borderBottom: '2px solid #ffe34d', background: 'rgba(10,14,22,0.55)', fontWeight: 700, fontSize: 15, color: '#ffe34d' }}>
+            <Coins size={15} /> {formatCredits(save.profile.credits)} CR
           </div>
         </div>
       </div>
 
-      {/* Center Content */}
-      <div
-        style={{
-          position: 'relative',
-          zIndex: 2,
-          height: 'calc(100% - 140px)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          padding: '0 32px',
-          gap: 24,
-        }}
-      >
-        {/* Left Navigation Column */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, width: 'min(340px, 46vw)' }}>
+      {/* Sleek Compact Left Edge Text Navigation */}
+      <nav style={{ position: 'absolute', top: '50%', left: 34, transform: 'translateY(-50%)', zIndex: 2, display: 'flex', flexDirection: 'column', gap: 6 }}>
+        {navLinks.map((item) => (
           <button
-            className="vx-btn vx-btn-primary"
-            style={{ padding: '16px 26px', fontSize: 19, justifyContent: 'space-between' }}
-            onClick={() => startQuickRace({ mode: 'quick', trackId: track.id, vehicleId: vehicle.id })}
-          >
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
-              <Play size={22} fill="currentColor" /> RACE NOW
-            </span>
-            <ChevronRight size={22} />
-          </button>
-
-          <div
+            key={item.id}
+            onClick={() => setScreen(item.id)}
             style={{
-              display: 'grid',
-              gridTemplateColumns: '1fr 1fr',
-              gap: 8,
-              marginTop: 6,
+              textAlign: 'left',
+              padding: '6px 14px 6px 12px',
+              borderLeft: item.id === 'race-setup' ? '3px solid #00d9ff' : '2px solid transparent',
+              fontFamily: 'var(--font-hud)',
+              fontSize: 15,
+              fontWeight: 700,
+              letterSpacing: '0.16em',
+              color: item.id === 'race-setup' ? '#ffffff' : 'rgba(226,232,240,0.82)',
+              textShadow: '0 2px 10px rgba(0,0,0,0.85)',
+              transition: 'color 0.15s, border-color 0.15s, transform 0.15s',
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.color = '#00d9ff';
+              e.currentTarget.style.borderLeftColor = '#00d9ff';
+              e.currentTarget.style.transform = 'translateX(5px)';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.color = item.id === 'race-setup' ? '#ffffff' : 'rgba(226,232,240,0.82)';
+              e.currentTarget.style.borderLeftColor = item.id === 'race-setup' ? '#00d9ff' : 'transparent';
+              e.currentTarget.style.transform = 'translateX(0)';
             }}
           >
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => setScreen(item.id)}
-                  className="vx-panel"
-                  style={{
-                    padding: '11px 14px',
-                    textAlign: 'left',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 3,
-                    borderLeft: '3px solid rgba(0, 229, 255, 0.55)',
-                    transition: 'background 0.14s ease, border-color 0.14s ease, transform 0.14s ease',
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.borderLeftColor = '#ff2e93';
-                    e.currentTarget.style.background = 'rgba(24, 34, 58, 0.92)';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.borderLeftColor = 'rgba(0, 229, 255, 0.55)';
-                    e.currentTarget.style.background = 'rgba(11, 16, 28, 0.86)';
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontFamily: 'var(--font-hud)', fontWeight: 700, fontSize: 14 }}>
-                    <Icon size={15} color="#00e5ff" />
-                    {item.label}
-                  </div>
-                  <div style={{ fontSize: 11, color: '#8fa0bb' }}>{item.desc}</div>
-                </button>
-              );
-            })}
-          </div>
-        </div>
+            {item.label}
+          </button>
+        ))}
+      </nav>
 
-        {/* Right Selected Vehicle Card */}
-        <div
-          className="vx-panel"
-          style={{
-            width: 'min(300px, 38vw)',
-            padding: 18,
-            borderTop: `3px solid ${CLASS_COLORS[vehicle.vehicleClass]}`,
-          }}
-        >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: 11, letterSpacing: '0.18em', color: '#94a3b8' }}>
-              ACTIVE MACHINE
-            </span>
-            <span
-              style={{
-                padding: '2px 8px',
-                background: CLASS_COLORS[vehicle.vehicleClass],
-                color: '#070a12',
-                fontWeight: 800,
-                fontSize: 11,
-              }}
-            >
+      {/* Clean Bottom Strip: Car Info + Prominent START RACE CTA + Ayush Bhushan Credit */}
+      <div style={{ position: 'absolute', bottom: 20, left: 34, right: 34, zIndex: 2, display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16 }}>
+        <div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <span style={{ padding: '2px 8px', background: CLASS_COLORS[vehicle.vehicleClass], color: '#080b12', fontWeight: 800, fontSize: 11, letterSpacing: '0.08em' }}>
               CLASS {vehicle.vehicleClass}
             </span>
+            <span style={{ fontSize: 12, color: '#cbd5e1', letterSpacing: '0.1em' }}>
+              {vehicle.stats.topSpeedKmh} KM/H · {track.name.toUpperCase()}
+            </span>
           </div>
-          <div style={{ fontFamily: 'var(--font-display)', fontSize: 22, fontWeight: 800, marginTop: 4 }}>
+          <div style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(22px, 2.8vw, 34px)', fontWeight: 900, letterSpacing: '0.04em', textShadow: '0 4px 18px rgba(0,0,0,0.85)' }}>
             {vehicle.name}
           </div>
-          <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 2 }}>
-            Circuit: <strong style={{ color: '#e2e8f0' }}>{track.name}</strong>
-          </div>
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 12 }}>
-            {[
-              { label: 'TOP SPEED', val: `${vehicle.stats.topSpeedKmh} KM/H`, pct: (vehicle.stats.topSpeedKmh / 480) * 100 },
-              { label: 'ACCEL', val: String(vehicle.stats.acceleration), pct: vehicle.stats.acceleration },
-              { label: 'HANDLING', val: String(vehicle.stats.handling), pct: vehicle.stats.handling },
-              { label: 'NITRO', val: String(vehicle.stats.nitroCapacity), pct: vehicle.stats.nitroCapacity },
-            ].map((s) => (
-              <div key={s.label}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: '#cbd5e1' }}>
-                  <span>{s.label}</span>
-                  <span>{s.val}</span>
-                </div>
-                <div style={{ height: 4, background: 'rgba(255,255,255,0.12)', marginTop: 2 }}>
-                  <div
-                    style={{
-                      width: `${Math.min(100, s.pct)}%`,
-                      height: '100%',
-                      background: 'linear-gradient(90deg, #00e5ff, #ff2e93)',
-                    }}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
-            <button
-              className="vx-btn"
-              style={{ flex: 1, padding: '8px 12px', fontSize: 12 }}
-              onClick={() => setScreen('garage')}
-            >
-              <span>Customize</span>
-            </button>
-            <button
-              className="vx-btn"
-              style={{ flex: 1, padding: '8px 12px', fontSize: 12 }}
-              onClick={() => setScreen('race-setup')}
-            >
-              <span>Change Track</span>
-            </button>
+          <div style={{ fontSize: 11, color: '#94a3b8' }}>
+            Developed by <strong style={{ color: '#00d9ff' }}>Ayush Bhushan</strong> · Khronos CarConcept GLB &amp; Poly Haven CC0 HDRI
           </div>
         </div>
-      </div>
 
-      {/* Bottom Footer with Developer Credit */}
-      <div
-        style={{
-          position: 'absolute',
-          bottom: 14,
-          left: 32,
-          right: 32,
-          zIndex: 2,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          fontSize: 12,
-          color: '#94a3b8',
-        }}
-      >
-        <div>
-          AI Skill Index:{' '}
-          <strong style={{ color: '#00e5ff' }}>{save.aiSkill.skillIndex}/100</strong> · Style:{' '}
-          <strong style={{ color: '#f8fafc' }}>{save.aiSkill.drivingStyle}</strong>
-        </div>
         <button
-          onClick={() => setScreen('credits')}
-          style={{ color: '#cbd5e1', letterSpacing: '0.06em', fontSize: 12 }}
+          className="vx-btn vx-btn-primary"
+          style={{ padding: '14px 34px', fontSize: 17 }}
+          onClick={() => startQuickRace({ mode: 'quick', trackId: track.id, vehicleId: vehicle.id })}
         >
-          Developed by <strong style={{ color: '#00e5ff' }}>Ayush Bhushan</strong> · Open Source MIT
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
+            <Play size={18} fill="currentColor" /> START RACE <ChevronRight size={18} />
+          </span>
         </button>
       </div>
     </div>

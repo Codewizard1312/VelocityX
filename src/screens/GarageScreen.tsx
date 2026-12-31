@@ -8,7 +8,7 @@ import {
   VEHICLE_CATALOG,
   VEHICLE_CLASSES,
 } from '../vehicles/vehicleCatalog';
-import { ShowroomController } from '../engine/showroomController';
+import { ShowroomController, type ShowroomCameraPreset } from '../engine/showroomController';
 import type { DecalStyle, PaintFinish, VehicleClass, VehicleUpgradeLevels, WheelStyle } from '../types/game';
 import { formatCredits, upgradeCost } from '../utils/format';
 
@@ -90,7 +90,11 @@ export const GarageScreen: React.FC = () => {
             <div style={{ fontFamily: 'var(--font-display)', fontSize: 22, fontWeight: 800 }}>
               SHOWROOM GARAGE
             </div>
-            <div style={{ fontSize: 11, color: '#94a3b8' }}>Drag to rotate · Scroll to zoom</div>
+            <div style={{ display: 'flex', gap: 6, marginTop: 4 }}>
+              {([['front34','3/4 Front'],['rear34','Rear'],['side','Side'],['wheel','Wheel & Brake']] as [ShowroomCameraPreset,string][]).map(([k,lbl]) => (
+                <button key={k} className="vx-btn" style={{ padding: '2px 8px', fontSize: 10 }} onClick={() => ctrlRef.current?.setCameraPreset(k)}><span>{lbl}</span></button>
+              ))}
+            </div>
           </div>
         </div>
 

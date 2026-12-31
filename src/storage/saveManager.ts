@@ -30,7 +30,7 @@ export function createDefaultSave(): SaveData {
         paintColor: v.defaultColor,
         accentColor: v.accentColor,
         wheelStyle: v.vehicleClass === 'S' ? 'carbon-blade' : 'multi-spoke',
-        wheelColor: v.vehicleClass === 'S' ? '#1c2438' : '#2a303c',
+        wheelColor: v.vehicleClass === 'S' ? '#cfd8e3' : '#aeb9c7',
         decalStyle: v.id === 'velocity-hyperx' ? 'velocity-pro' : 'none',
         caliperColor: v.accentColor,
         metallic: 0.88,

@@ -6,6 +6,7 @@ import {
   PBRMaterial,
   Scene,
   StandardMaterial,
+  Texture,
   TransformNode,
   VertexData,
 } from '@babylonjs/core';
@@ -255,10 +256,19 @@ function buildRoadAndBorders(scene: Scene, spline: TrackSpline, track: TrackSpec
 
   // Real PBR road material with normal + roughness maps (wet puddles reflect sky & neon!)
   const roadMat = new PBRMaterial('road-mat', scene);
-  roadMat.albedoTexture = textures.road;
-  roadMat.bumpTexture = textures.roadNormal;
+  const pbrSet = track.environmentType === 'gp' || track.environmentType === 'monaco' ? 'pit_lane' : 'highway';
+  const phDiff = new Texture(`/assets/textures/asphalt/${pbrSet}/diffuse.jpg`, scene);
+  phDiff.uScale = 1; phDiff.vScale = 2.0; phDiff.anisotropicFilteringLevel = 8;
+  const phNorm = new Texture(`/assets/textures/asphalt/${pbrSet}/normal.jpg`, scene);
+  phNorm.uScale = 1; phNorm.vScale = 2.0; phNorm.level = 0.55;
+  const phRough = new Texture(`/assets/textures/asphalt/${pbrSet}/roughness.jpg`, scene);
+  phRough.uScale = 1; phRough.vScale = 2.0;
+  roadMat.albedoTexture = phDiff;
+  roadMat.bumpTexture = phNorm;
+  roadMat.metallicTexture = phRough;
+  
   if (roadMat.bumpTexture) roadMat.bumpTexture.level = 0.22;
-  roadMat.metallicTexture = textures.roadRoughness;
+  
   roadMat.useRoughnessFromMetallicTextureAlpha = false;
   roadMat.useRoughnessFromMetallicTextureGreen = true;
   roadMat.roughness = track.surface === 'wet' ? 0.44 : 0.88;
@@ -325,7 +335,13 @@ export function buildTrackEnvironment(
   const ground = MeshBuilder.CreateGround('ground', { width: 2800, height: 2800 }, scene);
   ground.position.y = track.hasOcean ? -3.4 : -2.2;
   const groundMat = new PBRMaterial('ground-mat', scene);
-  groundMat.albedoTexture = textures.ground;
+  const gSet = track.environmentType === 'dubai' ? 'sand' : track.environmentType === 'himalaya' ? 'rock' : 'grass';
+  const gDiff = new Texture(`/assets/textures/terrain/${gSet}/diffuse.jpg`, scene);
+  gDiff.uScale = 48; gDiff.vScale = 48;
+  const gNorm = new Texture(`/assets/textures/terrain/${gSet}/normal.jpg`, scene);
+  gNorm.uScale = 48; gNorm.vScale = 48; gNorm.level = 0.6;
+  groundMat.albedoTexture = gDiff;
+  groundMat.bumpTexture = gNorm;
   groundMat.roughness = 0.94;
   groundMat.metallic = 0.02;
   ground.material = groundMat;

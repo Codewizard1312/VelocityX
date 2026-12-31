@@ -18,7 +18,7 @@ import type {
   TrackSpec,
   WeatherType,
 } from '../types/game';
-import { applyProceduralIBL, buildProceduralSkyDome } from '../rendering/environmentIBL';
+import { applyRealHDRI, buildHdriSkyBox, pickHdriForTrack } from '../rendering/environmentIBL';
 
 export interface EngineInstance {
   engine: Engine | WebGPUEngine;
@@ -135,17 +135,11 @@ export function applyEnvironmentLighting(
   scene.fogDensity = fogDensity;
 
   // V2.0: Sky dome with atmospheric gradient, sun halo, stars & procedural clouds
-  buildProceduralSkyDome(scene, track, timeOfDay, weather);
+  const hdriTex = applyRealHDRI(scene, pickHdriForTrack(timeOfDay, weather), isNight ? 1.15 : 1.25, 0);
+  buildHdriSkyBox(scene, hdriTex, track, timeOfDay, weather);
 
   // V2.0: Real procedural IBL CubeTexture reflections for metallic clearcoat paint!
-  applyProceduralIBL(
-    scene,
-    skyTop,
-    skyHex,
-    track.palette.groundColor,
-    track.palette.accentColor,
-    graphics.reflections ? (isNight ? 0.95 : 1.1) : 0.55,
-  );
+  // HDRI already applied via applyRealHDRI above
 
   const hemi = new HemisphericLight('hemi', new Vector3(0, 1, 0), scene);
   hemi.diffuse = hemiColor;

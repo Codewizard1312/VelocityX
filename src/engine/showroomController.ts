@@ -4,17 +4,23 @@ import {
   Color4,
   DirectionalLight,
   HemisphericLight,
+  ImageProcessingConfiguration,
   MeshBuilder,
+  MirrorTexture,
   PBRMaterial,
+  Plane,
   PointLight,
   Scene,
   StandardMaterial,
+  Texture,
   Vector3,
+  DefaultRenderingPipeline,
 } from '@babylonjs/core';
 import type { GraphicsSettings, VehicleCustomization, VehicleSpec } from '../types/game';
 import { createGraphicsEngine, type EngineInstance } from './engineFactory';
 import { createCarbonTextures, createPlateTexture, type TextureBundle } from '../rendering/textures';
-import { applyProceduralIBL } from '../rendering/environmentIBL';
+import { applyRealHDRI } from '../rendering/environmentIBL';
+import { loadRealGlbVehicleRig, hasRealGlbForVehicle } from '../rendering/vehicleAssetLoader';
 import {
   applyCustomizationToRig,
   buildVehicleRig,
@@ -22,14 +28,19 @@ import {
   type VehicleRig,
 } from '../rendering/vehicleBuilder';
 
+export type ShowroomCameraPreset = 'front34' | 'rear34' | 'side' | 'wheel';
+
 export class ShowroomController {
   private instance: EngineInstance | null = null;
   private scene: Scene | null = null;
   private camera: ArcRotateCamera | null = null;
   private rig: VehicleRig | null = null;
+  private mirror: MirrorTexture | null = null;
   private textures: Partial<TextureBundle> = {};
   private disposed = false;
+  private autoSpin = true;
   private spinAngle = 0;
+  private onResize?: () => void;
 
   async init(
     canvas: HTMLCanvasElement,
@@ -38,81 +49,156 @@ export class ShowroomController {
     graphics: GraphicsSettings,
     interactive = true,
   ) {
-    this.instance = await createGraphicsEngine(canvas, { ...graphics, preset: 'MEDIUM' });
+    this.instance = await createGraphicsEngine(canvas, { ...graphics, preset: 'HIGH' });
     if (this.disposed) {
       this.instance.dispose();
       return;
     }
 
     const scene = new Scene(this.instance.engine);
-    scene.clearColor = new Color4(0.035, 0.045, 0.075, 1);
-    applyProceduralIBL(scene, '#162848', '#0e1628', '#06080f', '#00d8ff', 1.35);
+    scene.clearColor = new Color4(0.055, 0.062, 0.078, 1);
     this.scene = scene;
+
+    // REAL Poly Haven CC0 studio HDRI (studio_small_09_1k.hdr) for authentic softbox car reflections!
+    applyRealHDRI(scene, 'studio', 1.35, 0.4);
+
+    // Subtle filmic ACES tone mapping + gentle bloom for overhead softboxes & taillights
+    const pipeline = new DefaultRenderingPipeline('sh-pipe', true, scene, scene.cameras);
+    pipeline.fxaaEnabled = true;
+    pipeline.bloomEnabled = true;
+    pipeline.bloomThreshold = 0.88;
+    pipeline.bloomWeight = 0.28;
+    pipeline.bloomKernel = 32;
+    pipeline.imageProcessingEnabled = true;
+    pipeline.imageProcessing.toneMappingEnabled = true;
+    pipeline.imageProcessing.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_ACES;
+    pipeline.imageProcessing.contrast = 1.12;
+    pipeline.imageProcessing.exposure = 1.12;
 
     const cam = new ArcRotateCamera(
       'showroom-cam',
-      Math.PI * 0.24,
-      Math.PI * 0.39,
-      interactive ? 7.1 : 6.7,
-      new Vector3(0.45, 0.72, 0),
+      Math.PI * 0.26,
+      Math.PI * 0.42,
+      interactive ? 6.1 : 5.9,
+      new Vector3(0, 0.65, 0),
       scene,
     );
-    cam.lowerRadiusLimit = 4.2;
-    cam.upperRadiusLimit = 11.5;
-    cam.lowerBetaLimit = 0.25;
-    cam.upperBetaLimit = Math.PI * 0.48;
+    cam.fov = 0.68; // ~39° cinematic automotive lens (no fisheye distortion!)
+    cam.lowerRadiusLimit = 2.6;
+    cam.upperRadiusLimit = 10.5;
+    cam.lowerBetaLimit = 0.22;
+    cam.upperBetaLimit = Math.PI * 0.49;
+    cam.wheelDeltaPercentage = 0.025;
     if (interactive) {
       cam.attachControl(canvas, true);
+      this.autoSpin = false;
     }
     this.camera = cam;
+    scene.activeCamera = cam;
 
-    // Cinematic dark motorsport studio lighting
+    // === AUTOMOTIVE STUDIO LIGHTING ===
     const hemi = new HemisphericLight('sh-hemi', new Vector3(0, 1, 0), scene);
-    hemi.intensity = 1.35;
-    hemi.diffuse = Color3.FromHexString('#94b8e8');
-    hemi.groundColor = Color3.FromHexString('#111622');
+    hemi.intensity = 0.9;
+    hemi.diffuse = Color3.FromHexString('#dce6f5');
+    hemi.groundColor = Color3.FromHexString('#1e222b');
 
-    const key = new DirectionalLight('sh-key', new Vector3(-0.5, -0.8, 0.6), scene);
-    key.intensity = 3.2;
+    const key = new DirectionalLight('sh-key', new Vector3(-0.35, -0.85, 0.45), scene);
+    key.intensity = 2.4;
     key.diffuse = Color3.FromHexString('#ffffff');
 
-    const rimBlue = new PointLight('sh-rim-b', new Vector3(-5, 3, -5), scene);
-    rimBlue.diffuse = Color3.FromHexString('#00c8ff');
-    rimBlue.intensity = 28;
+    const fill = new PointLight('sh-fill', new Vector3(5.5, 2.4, 4.5), scene);
+    fill.diffuse = Color3.FromHexString('#c8d8f0');
+    fill.intensity = 16;
 
-    const rimRed = new PointLight('sh-rim-r', new Vector3(5, 2.2, -4), scene);
-    rimRed.diffuse = Color3.FromHexString('#ff1e56');
-    rimRed.intensity = 20;
+    const rim = new PointLight('sh-rim', new Vector3(-5.2, 2.8, -5.0), scene);
+    rim.diffuse = Color3.FromHexString('#00d4ff');
+    rim.intensity = 14;
 
-    // Rotating dark metallic turntable platform
-    const floor = MeshBuilder.CreateCylinder('sh-floor', { height: 0.2, diameter: 24, tessellation: 48 }, scene);
-    floor.position.y = -0.14;
-    const fMat = new PBRMaterial('sh-fmat', scene);
-    fMat.albedoColor = Color3.FromHexString('#0c1018');
-    fMat.metallic = 0.72;
-    fMat.roughness = 0.24;
-    floor.material = fMat;
+    // === CURVED DARK CHARCOAL STUDIO CYCLORAMA ROOM (no empty black void!) ===
+    const wall = MeshBuilder.CreateCylinder(
+      'sh-cyclorama',
+      { height: 14, diameter: 30, tessellation: 48, sideOrientation: 1 },
+      scene,
+    );
+    wall.position.y = 6.8;
+    const wMat = new PBRMaterial('sh-wmat', scene);
+    wMat.albedoColor = Color3.FromHexString('#161922');
+    wMat.roughness = 0.78;
+    wMat.metallic = 0.15;
+    wMat.backFaceCulling = false;
+    wall.material = wMat;
 
-    const ring = MeshBuilder.CreateTorus('sh-ring', { diameter: 6.2, thickness: 0.08, tessellation: 64 }, scene);
-    ring.position.y = 0.01;
+    // Overhead glowing rectangular studio softbox panels (reflected cleanly on the car body!)
+    const softboxMat = new StandardMaterial('sh-softbox', scene);
+    softboxMat.emissiveColor = new Color3(1.15, 1.2, 1.28);
+    softboxMat.disableLighting = true;
+    const softboxMeshes = [];
+    for (const sx of [-2.8, 0, 2.8]) {
+      const box = MeshBuilder.CreatePlane(`sh-sb-${sx}`, { width: 1.1, height: 8.2 }, scene);
+      box.rotation.x = Math.PI * 0.5;
+      box.position.set(sx, 5.4, 0);
+      box.material = softboxMat;
+      softboxMeshes.push(box);
+    }
+
+    // Vertical architectural cyan & warm-white accent strips along rear studio wall
+    const stripMat = new StandardMaterial('sh-strip', scene);
+    stripMat.emissiveColor = Color3.FromHexString('#00d9ff');
+    stripMat.disableLighting = true;
+    for (let i = -3; i <= 3; i++) {
+      if (i === 0) continue;
+      const st = MeshBuilder.CreateBox(`sh-st-${i}`, { width: 0.08, height: 6.2, depth: 0.08 }, scene);
+      const ang = Math.PI * 0.5 + i * 0.24;
+      st.position.set(Math.cos(ang) * 14.5, 3.1, Math.sin(ang) * 14.5);
+      st.material = stripMat;
+    }
+
+    // Subtle circular platform ring
+    const ring = MeshBuilder.CreateTorus('sh-ring', { diameter: 6.4, thickness: 0.055, tessellation: 64 }, scene);
+    ring.position.y = 0.015;
     const rMat = new StandardMaterial('sh-rmat', scene);
-    rMat.emissiveColor = Color3.FromHexString('#00d8ff');
+    rMat.emissiveColor = Color3.FromHexString('#00d9ff');
     rMat.disableLighting = true;
     ring.material = rMat;
 
-    const outerRing = MeshBuilder.CreateTorus('sh-ring2', { diameter: 9.2, thickness: 0.04, tessellation: 64 }, scene);
-    outerRing.position.y = 0.01;
-    const rMat2 = new StandardMaterial('sh-rmat2', scene);
-    rMat2.emissiveColor = Color3.FromHexString('#ff2e93').scale(0.65);
-    rMat2.disableLighting = true;
-    outerRing.material = rMat2;
+    // === REAL REFLECTIVE POLISHED CONCRETE SHOWROOM FLOOR (MirrorTexture + Poly Haven PBR!) ===
+    const floor = MeshBuilder.CreateDisc('sh-floor', { radius: 15.2, tessellation: 48 }, scene);
+    floor.rotation.x = Math.PI * 0.5;
+    floor.position.y = 0;
 
-    // Minimal texture bundle
+    const fMat = new PBRMaterial('sh-fmat', scene);
+    const diffTex = new Texture('/assets/textures/concrete/showroom/diffuse.jpg', scene);
+    diffTex.uScale = 5; diffTex.vScale = 5;
+    const normTex = new Texture('/assets/textures/concrete/showroom/normal.jpg', scene);
+    normTex.uScale = 5; normTex.vScale = 5; normTex.level = 0.35;
+    const roughTex = new Texture('/assets/textures/concrete/showroom/roughness.jpg', scene);
+    roughTex.uScale = 5; roughTex.vScale = 5;
+    fMat.albedoTexture = diffTex;
+    fMat.albedoColor = Color3.FromHexString('#262b36');
+    fMat.bumpTexture = normTex;
+    fMat.metallicTexture = roughTex;
+    fMat.useRoughnessFromMetallicTextureAlpha = false;
+    fMat.useRoughnessFromMetallicTextureGreen = true;
+    fMat.roughness = 0.28;
+    fMat.metallic = 0.45;
+    fMat.environmentIntensity = 1.1;
+
+    // Planar MirrorTexture reflecting the actual supercar & overhead softboxes!
+    const mirror = new MirrorTexture('sh-mirror', 512, scene, true);
+    mirror.mirrorPlane = new Plane(0, -1, 0, 0);
+    mirror.adaptiveBlurKernel = 18;
+    mirror.renderList = [...softboxMeshes, ring];
+    fMat.reflectionTexture = mirror;
+    fMat.reflectionTexture.level = 0.36;
+    floor.material = fMat;
+    this.mirror = mirror;
+
+    // Minimal procedural textures for fallback cars
     const { carbon } = createCarbonTextures(scene);
     const plate = createPlateTexture(scene);
-    this.textures = { carbon, plate } as Partial<TextureBundle>;
+    this.textures = { carbon, plate };
 
-    this.setVehicle(spec, customization);
+    await this.setVehicle(spec, customization);
 
     const engine = this.instance.engine;
     let time = 0;
@@ -121,19 +207,19 @@ export class ShowroomController {
       const dt = Math.min(0.05, engine.getDeltaTime() / 1000);
       time += dt;
       if (this.rig) {
-        this.spinAngle += dt * (interactive ? 0.24 : 0.34);
+        if (this.autoSpin) this.spinAngle += dt * 0.2;
         updateVehicleRigVisuals(this.rig, {
           x: 0,
-          y: 0.02,
+          y: 0,
           z: 0,
           yaw: this.spinAngle,
           pitch: 0,
           roll: 0,
-          wheelAngle: Math.sin(time * 0.6) * 0.14,
+          wheelAngle: Math.sin(time * 0.5) * 0.14,
           wheelSpin: 0,
           suspensionBounce: 0,
           braking: false,
-          headlightsOn: false,
+          headlightsOn: true,
           nitroMode: 'none',
           timeSec: time,
         });
@@ -141,43 +227,86 @@ export class ShowroomController {
       this.scene.render();
     });
 
-    const onResize = () => engine.resize();
-    window.addEventListener('resize', onResize);
-    (this as any)._onResize = onResize;
+    this.onResize = () => engine.resize();
+    window.addEventListener('resize', this.onResize);
   }
 
-  setVehicle(spec: VehicleSpec, customization: VehicleCustomization) {
-    if (!this.scene || !this.textures.carbon || !this.textures.plate) return;
+  setCameraPreset(preset: ShowroomCameraPreset) {
+    if (!this.camera) return;
+    this.autoSpin = false;
+    if (preset === 'front34') {
+      this.camera.alpha = Math.PI * 0.26;
+      this.camera.beta = Math.PI * 0.42;
+      this.camera.radius = 6.0;
+      this.camera.setTarget(new Vector3(0, 0.65, 0));
+    } else if (preset === 'rear34') {
+      this.camera.alpha = -Math.PI * 0.74;
+      this.camera.beta = Math.PI * 0.41;
+      this.camera.radius = 5.9;
+      this.camera.setTarget(new Vector3(0, 0.68, 0));
+    } else if (preset === 'side') {
+      this.camera.alpha = 0;
+      this.camera.beta = Math.PI * 0.45;
+      this.camera.radius = 6.4;
+      this.camera.setTarget(new Vector3(0, 0.62, 0));
+    } else if (preset === 'wheel') {
+      this.camera.alpha = Math.PI * 0.12;
+      this.camera.beta = Math.PI * 0.46;
+      this.camera.radius = 2.4;
+      this.camera.setTarget(new Vector3(0.88, 0.35, 1.32));
+    }
+  }
+
+  async setVehicle(spec: VehicleSpec, customization: VehicleCustomization) {
+    if (!this.scene) return;
     if (this.rig) {
       this.rig.dispose();
       this.rig = null;
     }
-    this.rig = buildVehicleRig(
-      this.scene,
-      spec,
-      customization,
-      this.textures as TextureBundle,
-      'showroom-car',
-      false,
-    );
+
+    // Load REAL Khronos CarConcept.glb for flagship Velocity HyperX (and fallback cleanly if missing)
+    const glbRig = await loadRealGlbVehicleRig(this.scene, spec, customization, 'showroom-glb', false);
+    if (glbRig) {
+      this.rig = glbRig;
+    } else if (this.textures.carbon && this.textures.plate) {
+      this.rig = buildVehicleRig(
+        this.scene,
+        spec,
+        customization,
+        this.textures as TextureBundle,
+        'showroom-fb',
+        false,
+      );
+    }
+
+    if (this.rig && this.mirror) {
+      const carMeshes = this.rig.root.getChildMeshes(false);
+      this.mirror.renderList = [
+        ...(this.scene.meshes.filter((m) => m.name.startsWith('sh-sb-') || m.name === 'sh-ring')),
+        ...carMeshes,
+      ];
+    }
   }
 
   updateCustomization(c: VehicleCustomization) {
-    if (this.rig) {
+    if (!this.rig) return;
+    if ((this.rig as any).__applyRealGlbPaint) {
+      (this.rig as any).__applyRealGlbPaint(c);
+    } else {
       applyCustomizationToRig(this.rig, c);
     }
   }
 
   dispose() {
     this.disposed = true;
-    const onResize = (this as any)._onResize;
-    if (onResize) window.removeEventListener('resize', onResize);
+    if (this.onResize) window.removeEventListener('resize', this.onResize);
     this.rig?.dispose();
+    this.mirror?.dispose();
     this.scene?.dispose();
     this.instance?.dispose();
     this.rig = null;
+    this.mirror = null;
     this.scene = null;
     this.instance = null;
   }
 }
-

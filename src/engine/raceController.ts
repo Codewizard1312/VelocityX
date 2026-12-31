@@ -49,6 +49,7 @@ import {
 } from '../rendering/vehicleBuilder';
 import { buildTrackEnvironment, type BuiltTrack } from '../rendering/trackBuilder';
 import { buildNavigationRacingLine } from '../rendering/racingLine';
+import { loadRealGlbVehicleRig, hasRealGlbForVehicle } from '../rendering/vehicleAssetLoader';
 import { Mesh, MeshBuilder, StandardMaterial } from '@babylonjs/core';
 import { PerfMonitor } from '../utils/perfMonitor';
 import { RapierPhysicsAdapter } from '../physics/rapierAdapter';
@@ -234,7 +235,10 @@ export class RaceController {
     const s0 = this.spline.samples[0];
     const startYaw = Math.atan2(s0.tx, s0.tz);
 
-    this.playerRig = buildVehicleRig(scene, config.vehicle, config.customization, this.textures, 'player', false);
+    const realGlb = hasRealGlbForVehicle(config.vehicle.id)
+      ? await loadRealGlbVehicleRig(scene, config.vehicle, config.customization, 'player-glb', false)
+      : null;
+    this.playerRig = realGlb ?? buildVehicleRig(scene, config.vehicle, config.customization, this.textures, 'player', false);
     this.playerState = createVehicleState(s0.x + s0.rx * 2.8, s0.y + 0.05, s0.z + s0.rz * 2.8, startYaw, config.track.surface, 0);
     this.playerState.nitro = 84;
 

@@ -243,9 +243,9 @@ export function buildVehicleRig(
   if (isGhost) tireMat.alpha = 0.28;
 
   const rimMat = new PBRMaterial(`${namePrefix}-rim`, scene);
-  rimMat.albedoColor = Color3.FromHexString(customization.wheelColor || '#2c3648');
+  rimMat.albedoColor = Color3.FromHexString(customization.wheelColor && customization.wheelColor !== '#1c2438' ? customization.wheelColor : '#cbd5e1');
   rimMat.metallic = 0.94;
-  rimMat.roughness = 0.2;
+  rimMat.roughness = 0.14;
   if (isGhost) rimMat.alpha = 0.34;
 
   const discMat = new PBRMaterial(`${namePrefix}-disc`, scene);
@@ -523,7 +523,7 @@ export function buildVehicleRig(
   const wheelsSpin: TransformNode[] = [];
   const wZF = halfL * 0.61;
   const wZR = -halfL * 0.61;
-  const wX = halfW * 0.94;
+  const wX = halfW * 0.99;
   [
     { x: -wX, z: wZF, f: true },
     { x: wX, z: wZF, f: true },
@@ -682,10 +682,16 @@ export function updateVehicleRigVisuals(
   rig.bodyTilt.position.y = params.suspensionBounce;
 
   for (const p of rig.wheelPivotsFront) p.rotation.y = params.wheelAngle;
-  for (const w of rig.wheelsSpin) w.rotation.x = params.wheelSpin;
+  for (const w of rig.wheelsSpin) w.rotation.x = (rig as any).__isRealGlb ? params.wheelSpin * -1 : params.wheelSpin;
   if (rig.steeringWheel) rig.steeringWheel.rotation.z = -params.wheelAngle * 1.9;
   if (rig.activeWing) rig.activeWing.rotation.x = params.braking ? 0.34 : params.nitroMode !== 'none' ? -0.14 : 0;
 
+  if ((rig as any).__isRealGlb) {
+    const bms = (rig as any).__brakeLightMats ?? [];
+    for (const m of bms) m.emissiveIntensity = params.braking ? 6.0 : 1.8;
+    const hms = (rig as any).__headLightMats ?? [];
+    for (const m of hms) m.emissiveIntensity = params.headlightsOn ? 5.0 : 1.0;
+  }
   rig.tailMat.emissiveColor = params.braking
     ? new Color3(2.8, 0.12, 0.2)
     : new Color3(1.15, 0.06, 0.16);

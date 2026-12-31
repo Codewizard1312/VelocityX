@@ -620,8 +620,8 @@ export const VEHICLE_CATALOG: VehicleSpec[] = [
     drivetrain: 'AWD',
     price: 0, // Flagship starter showcase hypercar unlocked for instant thrill!
     unlockLevel: 1,
-    defaultColor: '#1458e6',
-    accentColor: '#ff1744',
+    defaultColor: '#0e4fd8',
+    accentColor: '#111827',
     interiorColor: '#0f131b',
     tagline: 'The signature VelocityX machine: twin-fin hyper aero, X-blade LED tail, ruthless shockwave.',
     stats: {

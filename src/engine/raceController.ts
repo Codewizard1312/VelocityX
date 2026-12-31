@@ -48,6 +48,7 @@ import {
   type VehicleRig,
 } from '../rendering/vehicleBuilder';
 import { buildTrackEnvironment, type BuiltTrack } from '../rendering/trackBuilder';
+import { buildNavigationRacingLine } from '../rendering/racingLine';
 import { Mesh, MeshBuilder, StandardMaterial } from '@babylonjs/core';
 import { PerfMonitor } from '../utils/perfMonitor';
 import { RapierPhysicsAdapter } from '../physics/rapierAdapter';
@@ -144,6 +145,10 @@ export class RaceController {
   private adaptiveTimer = 0;
   private curScale = 1.0;
   private lastDrawCalls = 0;
+  private racingLineMesh: Mesh | null = null;
+  private photoMode = false;
+  private photoAngle = 0.55;
+  private photoFov = 0.9;
   private onResize?: () => void;
   private onVisChange?: () => void;
 
@@ -168,6 +173,8 @@ export class RaceController {
     this.showBanner(`CAMERA: ${this.cameraMode.toUpperCase()}`, 1.2);
   }
   setCameraMode(mode: CameraMode) { this.cameraMode = mode; }
+  setPhotoMode(on: boolean, angle?: number, fov?: number) { this.photoMode = on; if (angle !== undefined) this.photoAngle = angle; if (fov !== undefined) this.photoFov = fov; if (on && this.camera) { this.camera.fov = this.photoFov; const st = this.playerState; this.camera.position.set(st.x + Math.sin(st.yaw + this.photoAngle) * 7.2, st.y + 2.3, st.z + Math.cos(st.yaw + this.photoAngle) * 7.2); this.camera.setTarget(new Vector3(st.x, st.y + 0.95, st.z)); } }
+  setRacingLineVisible(vis: boolean) { if (this.racingLineMesh) this.racingLineMesh.setEnabled(vis); }
   setReplaySpeed(speed: number) { this.replaySpeed = speed; }
   seekReplay(ratio: number) {
     if (!this.config.replayMode) return;
@@ -221,6 +228,7 @@ export class RaceController {
     this.builtTrack = buildTrackEnvironment(scene, config.track, this.spline, this.textures, isNight, config.settings.graphics.preset === 'LOW' || config.settings.graphics.preset === 'POTATO');
     this.curScale = config.settings.graphics.resolutionScale;
     this.initSkidPool(scene);
+    if (config.settings.graphics.showRacingLine !== false) { this.racingLineMesh = buildNavigationRacingLine(scene, this.spline, this.builtTrack.root); }
 
     callbacks.onProgress?.(88, 'PREPARING HYPERCARS & AI PACK');
     const s0 = this.spline.samples[0];
@@ -410,7 +418,7 @@ export class RaceController {
       h.tailRotor.rotation.x += dt * 28;
       h.root.position.y = h.baseY + Math.sin(this.totalTimeSec * 1.4) * 1.2;
     }
-    if (this.paused) return;
+    if (this.paused) { if (this.photoMode && this.camera) { const st = this.playerState; this.camera.fov = this.photoFov; this.camera.position.set(st.x + Math.sin(st.yaw + this.photoAngle) * 7.2, st.y + 2.3, st.z + Math.cos(st.yaw + this.photoAngle) * 7.2); this.camera.setTarget(new Vector3(st.x, st.y + 0.95, st.z)); } return; }
     if (this.isReplay && this.config.replayMode) { this.tickReplay(dt); return; }
 
     this.statusBannerTimer = Math.max(0, this.statusBannerTimer - dt);

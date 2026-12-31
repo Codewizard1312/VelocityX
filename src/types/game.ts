@@ -2,6 +2,8 @@ export type VehicleClass = 'D' | 'C' | 'B' | 'A' | 'S';
 export type Drivetrain = 'RWD' | 'AWD' | 'FWD';
 export type GraphicsPreset = 'POTATO' | 'LOW' | 'MEDIUM' | 'HIGH' | 'ULTRA';
 export type DrivingPreset = 'arcade' | 'sport' | 'simulation';
+export type HudTheme = 'sport' | 'street' | 'minimal';
+export type PaintFinish = 'metallic' | 'matte' | 'pearlescent';
 export type QualityTier = 'off' | 'low' | 'medium' | 'high' | 'ultra';
 export type RenderBackend = 'WebGPU' | 'WebGL2';
 
@@ -138,6 +140,8 @@ export interface VehicleCustomization {
   caliperColor: string;
   metallic: number; // 0..1
   clearcoat: number; // 0..1
+  finish?: PaintFinish;
+  windowTint?: number;
 }
 
 export interface OwnedVehicleState {
@@ -280,6 +284,7 @@ export interface AudioSettings {
   engineVolume: number;
   sfxVolume: number;
   ambientVolume: number;
+  tyreVolume?: number;
   musicVolume: number;
   uiVolume: number;
   muted: boolean;
@@ -306,6 +311,8 @@ export interface GraphicsSettings {
   particleQuality: QualityTier;
   antialiasing: boolean;
   depthOfField: boolean;
+  hudTheme?: HudTheme;
+  showRacingLine?: boolean;
 }
 
 export interface GameSettings {

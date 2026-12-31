@@ -311,6 +311,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
     masterVolume: 0.75,
     engineVolume: 0.65,
     sfxVolume: 0.75,
+    tyreVolume: 0.7,
     ambientVolume: 0.45,
     musicVolume: 0.35,
     uiVolume: 0.55,
@@ -337,6 +338,8 @@ export const DEFAULT_SETTINGS: GameSettings = {
     particleQuality: 'high',
     antialiasing: true,
     depthOfField: false,
+    hudTheme: 'sport',
+    showRacingLine: true,
   },
 };
 

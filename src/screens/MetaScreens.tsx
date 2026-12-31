@@ -5,7 +5,7 @@ import { ACHIEVEMENTS, CAREER_EVENTS } from '../progression/catalog';
 import { TRACK_CATALOG } from '../tracks/trackCatalog';
 import { exportSaveJson } from '../storage/saveManager';
 import { formatCredits, formatTimeMs } from '../utils/format';
-import type { DrivingPreset, GraphicsPreset, KeyBindings } from '../types/game';
+import type { DrivingPreset, GraphicsPreset, HudTheme, KeyBindings } from '../types/game';
 import { detectHardwareProfile } from '../utils/hardwareOptimizer';
 
 const ScreenShell: React.FC<{ title: string; subtitle: string; onBack: () => void; children: React.ReactNode }> = ({
@@ -219,6 +219,18 @@ export const SettingsScreen: React.FC = () => {
           <label style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
             <span>Opponents ({graphics.opponentCount})</span>
             <input type="range" min={3} max={7} step={1} value={graphics.opponentCount} onChange={(e) => updateSettings({ graphics: { ...graphics, opponentCount: Number(e.target.value) } })} />
+          </label>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13 }}>
+            <span>HUD Theme</span>
+            <div style={{ display: 'flex', gap: 4 }}>
+              {(['sport', 'street', 'minimal'] as HudTheme[]).map((ht) => (
+                <button key={ht} className={`vx-btn ${(graphics.hudTheme ?? 'sport') === ht ? 'vx-btn-primary' : ''}`} style={{ padding: '3px 9px', fontSize: 10 }} onClick={() => updateSettings({ graphics: { ...graphics, hudTheme: ht } })}><span>{ht}</span></button>
+              ))}
+            </div>
+          </div>
+          <label style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
+            <span>3D Racing Line</span>
+            <input type="checkbox" checked={graphics.showRacingLine !== false} onChange={(e) => updateSettings({ graphics: { ...graphics, showRacingLine: e.target.checked } })} />
           </label>
           <label style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
             <span>Camera Shake</span>

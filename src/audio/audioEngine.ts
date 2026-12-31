@@ -190,9 +190,9 @@ export class AudioEngine {
     const activeScale = params.active ? 1 : 0;
     const rpmNorm = Math.max(0.1, Math.min(1.1, params.rpm / Math.max(1000, params.maxRpm)));
 
-    const baseFreq = 48 + rpmNorm * 145;
+    const baseFreq = 46 + rpmNorm * 155;
     this.engineOsc1?.frequency.setTargetAtTime(baseFreq, t, 0.04);
-    this.engineOsc2?.frequency.setTargetAtTime(baseFreq * 1.99, t, 0.04);
+    this.engineOsc2?.frequency.setTargetAtTime(baseFreq * 1.5, t, 0.04);
     this.engineFilter?.frequency.setTargetAtTime(280 + rpmNorm * 1400, t, 0.05);
     this.engineGain?.gain.setTargetAtTime(
       activeScale * this.settings.engineVolume * (0.08 + rpmNorm * 0.14),

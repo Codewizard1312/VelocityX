@@ -20,6 +20,20 @@ export interface BuiltTrack {
   dispose: () => void;
 }
 
+function hash1(n: number): number {
+  const s = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
+  return s - Math.floor(s);
+}
+
+function fbmAngle(ang: number, r: number, seed: number): number {
+  let v = 0;
+  v += Math.sin(ang * 3 + seed) * 0.45;
+  v += Math.sin(ang * 7 - seed * 1.4 + r * 0.008) * 0.28;
+  v += Math.sin(ang * 13 + seed * 2.1) * 0.16;
+  v += Math.cos(ang * 23 - r * 0.015) * 0.11;
+  return v;
+}
+
 function buildRibbonMesh(
   name: string,
   positions: number[],
@@ -39,10 +53,22 @@ function buildRibbonMesh(
   return mesh;
 }
 
+function mergeStatic(list: Mesh[], mat: PBRMaterial | StandardMaterial, name: string, parent: TransformNode, receiveShadows = false) {
+  if (list.length === 0) return null;
+  const merged = Mesh.MergeMeshes(list, true, true, undefined, false, false);
+  if (!merged) return null;
+  merged.name = name;
+  merged.material = mat;
+  merged.receiveShadows = receiveShadows;
+  merged.parent = parent;
+  merged.freezeWorldMatrix();
+  return merged;
+}
+
 function createChevronTexture(scene: Scene): DynamicTexture {
   const tex = new DynamicTexture('chevron', { width: 128, height: 128 }, scene, true);
   const ctx = tex.getContext() as unknown as CanvasRenderingContext2D;
-  ctx.fillStyle = '#0a1420';
+  ctx.fillStyle = '#07121e';
   ctx.fillRect(0, 0, 128, 128);
   ctx.strokeStyle = '#00f0ff';
   ctx.lineWidth = 18;
@@ -57,6 +83,99 @@ function createChevronTexture(scene: Scene): DynamicTexture {
   return tex;
 }
 
+/**
+ * Generates a realistic FBM-displaced mountain/dune/cliff terrain ring using vertex colors
+ * instead of ugly triangular cone placeholders!
+ */
+function buildTerrainRing(
+  scene: Scene,
+  track: TrackSpec,
+  spline: TrackSpline,
+  root: TransformNode,
+  lowDetail: boolean,
+) {
+  const cx = (spline.bounds.minX + spline.bounds.maxX) * 0.5;
+  const cz = (spline.bounds.minZ + spline.bounds.maxZ) * 0.5;
+  const segAng = lowDetail ? 56 : 96;
+  const segRad = lowDetail ? 6 : 9;
+  const innerR = 390;
+  const outerR = 1150;
+  const seed = track.environmentType === 'himalaya' ? 1.7 : track.environmentType === 'dubai' ? 3.2 : 5.4;
+
+  const positions: number[] = [];
+  const colors: number[] = [];
+  const indices: number[] = [];
+
+  const isSnow = track.environmentType === 'himalaya';
+  const isDesert = track.environmentType === 'dubai';
+
+  for (let ir = 0; ir <= segRad; ir++) {
+    const rf = ir / segRad;
+    const rad = innerR + (outerR - innerR) * rf;
+    const ridgeMask = Math.sin(rf * Math.PI); // 0 at inner & outer edge, 1 at crest
+
+    for (let ia = 0; ia <= segAng; ia++) {
+      const ang = (ia / segAng) * Math.PI * 2;
+      const x = cx + Math.cos(ang) * rad;
+      const z = cz + Math.sin(ang) * rad;
+
+      const n = Math.max(-0.2, 0.55 + fbmAngle(ang, rad, seed));
+      const peakScale = isDesert ? 78 : isSnow ? 245 : 135;
+      const y = -4 + Math.pow(Math.max(0, n), isSnow ? 1.35 : 1.05) * ridgeMask * peakScale;
+
+      positions.push(x, y, z);
+
+      // Natural altitude-based vertex coloring
+      if (isSnow) {
+        if (y > 95) {
+          colors.push(0.92, 0.94, 0.97, 1); // Snow crest
+        } else if (y > 42) {
+          const t = (y - 42) / 53;
+          colors.push(0.36 + t * 0.45, 0.39 + t * 0.44, 0.44 + t * 0.42, 1); // Granite rock -> snow blend
+        } else {
+          colors.push(0.18, 0.28, 0.2, 1); // Alpine forest base
+        }
+      } else if (isDesert) {
+        const s = 0.72 + rf * 0.16;
+        colors.push(0.84 * s, 0.62 * s, 0.39 * s, 1);
+      } else {
+        const g = Math.min(1, y / 90);
+        colors.push(0.22 + g * 0.18, 0.38 + g * 0.08, 0.22 + g * 0.14, 1);
+      }
+    }
+  }
+
+  const rowStride = segAng + 1;
+  for (let ir = 0; ir < segRad; ir++) {
+    for (let ia = 0; ia < segAng; ia++) {
+      const a = ir * rowStride + ia;
+      const b = a + 1;
+      const c = a + rowStride;
+      const d = c + 1;
+      indices.push(a, c, b, b, c, d);
+    }
+  }
+
+  const mesh = new Mesh('terrain-ring', scene);
+  const normals: number[] = [];
+  VertexData.ComputeNormals(positions, indices, normals);
+  const vd = new VertexData();
+  vd.positions = positions;
+  vd.indices = indices;
+  vd.normals = normals;
+  vd.colors = colors;
+  vd.applyToMesh(mesh);
+
+  const mat = new PBRMaterial('terrain-mat', scene);
+  mat.albedoColor = Color3.White();
+  mat.roughness = isDesert ? 0.94 : 0.88;
+  mat.metallic = 0.02;
+  mat.backFaceCulling = false;
+  mesh.material = mat;
+  mesh.parent = root;
+  mesh.freezeWorldMatrix();
+}
+
 function buildRoadAndBorders(scene: Scene, spline: TrackSpline, track: TrackSpec, textures: TextureBundle, root: TransformNode) {
   const samples = spline.samples;
   const n = samples.length;
@@ -64,6 +183,11 @@ function buildRoadAndBorders(scene: Scene, spline: TrackSpline, track: TrackSpec
   const rPos: number[] = [];
   const rUv: number[] = [];
   const rIdx: number[] = [];
+
+  const shPosL: number[] = [];
+  const shPosR: number[] = [];
+  const shUv: number[] = [];
+  const shIdx: number[] = [];
 
   const curbPosL: number[] = [];
   const curbPosR: number[] = [];
@@ -75,16 +199,16 @@ function buildRoadAndBorders(scene: Scene, spline: TrackSpline, track: TrackSpec
   const railUv: number[] = [];
   const railIdx: number[] = [];
 
-  const curbW = 1.15;
-  const railH = 0.92;
-  const railOff = 0.4;
+  const curbW = 1.2;
+  const shoulderW = 2.6;
+  const railH = 0.96;
+  const railOff = 0.45;
 
   for (let i = 0; i <= n; i++) {
     const s = samples[i % n];
     const hw = s.width * 0.5;
-    const vCoord = (i / 4); // tiling every 4 spline samples
+    const vCoord = i / 4;
 
-    // Road left & right edge
     const lx = s.x - s.rx * hw;
     const ly = s.y - s.ry * hw;
     const lz = s.z - s.rz * hw;
@@ -95,81 +219,95 @@ function buildRoadAndBorders(scene: Scene, spline: TrackSpline, track: TrackSpec
     rPos.push(lx, ly, lz, rx, ry, rz);
     rUv.push(0, vCoord, 1, vCoord);
 
-    // Curbs slightly raised along edges
-    curbPosL.push(
-      lx - s.rx * curbW, ly - s.ry * curbW + 0.06, lz - s.rz * curbW,
-      lx, ly + 0.05, lz,
-    );
-    curbPosR.push(
-      rx, ry + 0.05, rz,
-      rx + s.rx * curbW, ry + s.ry * curbW + 0.06, rz + s.rz * curbW,
-    );
-    curbUv.push(0, vCoord * 1.4, 1, vCoord * 1.4);
+    curbPosL.push(lx - s.rx * curbW, ly - s.ry * curbW + 0.055, lz - s.rz * curbW, lx, ly + 0.045, lz);
+    curbPosR.push(rx, ry + 0.045, rz, rx + s.rx * curbW, ry + s.ry * curbW + 0.055, rz + s.rz * curbW);
+    curbUv.push(0, vCoord * 1.5, 1, vCoord * 1.5);
 
-    // Guardrail walls outside curbs
+    shPosL.push(
+      lx - s.rx * (curbW + shoulderW), ly - s.ry * (curbW + shoulderW) - 0.05, lz - s.rz * (curbW + shoulderW),
+      lx - s.rx * curbW, ly - s.ry * curbW, lz - s.rz * curbW,
+    );
+    shPosR.push(
+      rx + s.rx * curbW, ry + s.ry * curbW, rz + s.rz * curbW,
+      rx + s.rx * (curbW + shoulderW), ry + s.ry * (curbW + shoulderW) - 0.05, rz + s.rz * (curbW + shoulderW),
+    );
+    shUv.push(0, vCoord, 1, vCoord);
+
     const wlBaseX = lx - s.rx * (curbW + railOff);
     const wlBaseY = ly - s.ry * (curbW + railOff);
     const wlBaseZ = lz - s.rz * (curbW + railOff);
-    railPosL.push(
-      wlBaseX, wlBaseY, wlBaseZ,
-      wlBaseX, wlBaseY + railH, wlBaseZ,
-    );
+    railPosL.push(wlBaseX, wlBaseY, wlBaseZ, wlBaseX, wlBaseY + railH, wlBaseZ);
 
     const wrBaseX = rx + s.rx * (curbW + railOff);
     const wrBaseY = ry + s.ry * (curbW + railOff);
     const wrBaseZ = rz + s.rz * (curbW + railOff);
-    railPosR.push(
-      wrBaseX, wrBaseY + railH, wrBaseZ,
-      wrBaseX, wrBaseY, wrBaseZ,
-    );
+    railPosR.push(wrBaseX, wrBaseY + railH, wrBaseZ, wrBaseX, wrBaseY, wrBaseZ);
     railUv.push(0, vCoord, 1, vCoord);
 
     if (i < n) {
       const bi = i * 2;
       rIdx.push(bi, bi + 2, bi + 1, bi + 1, bi + 2, bi + 3);
       curbIdx.push(bi, bi + 2, bi + 1, bi + 1, bi + 2, bi + 3);
+      shIdx.push(bi, bi + 2, bi + 1, bi + 1, bi + 2, bi + 3);
       railIdx.push(bi, bi + 2, bi + 1, bi + 1, bi + 2, bi + 3);
     }
   }
 
+  // Real PBR road material with normal + roughness maps (wet puddles reflect sky & neon!)
   const roadMat = new PBRMaterial('road-mat', scene);
   roadMat.albedoTexture = textures.road;
-  roadMat.roughness = track.surface === 'wet' ? 0.24 : 0.72;
-  roadMat.metallic = track.surface === 'wet' ? 0.35 : 0.05;
+  roadMat.bumpTexture = textures.roadNormal;
+  if (roadMat.bumpTexture) roadMat.bumpTexture.level = 0.22;
+  roadMat.metallicTexture = textures.roadRoughness;
+  roadMat.useRoughnessFromMetallicTextureAlpha = false;
+  roadMat.useRoughnessFromMetallicTextureGreen = true;
+  roadMat.roughness = track.surface === 'wet' ? 0.44 : 0.88;
+  roadMat.metallic = track.surface === 'wet' ? 0.14 : 0.03;
+  roadMat.environmentIntensity = track.surface === 'wet' ? 0.95 : 0.45;
   roadMat.backFaceCulling = false;
 
   const roadMesh = buildRibbonMesh('road-mesh', rPos, rUv, rIdx, scene);
   roadMesh.material = roadMat;
   roadMesh.receiveShadows = true;
   roadMesh.parent = root;
+  roadMesh.freezeWorldMatrix();
 
   const curbMat = new PBRMaterial('curb-mat', scene);
   curbMat.albedoTexture = textures.curb;
-  curbMat.roughness = 0.65;
+  curbMat.roughness = 0.62;
   curbMat.backFaceCulling = false;
   const curbL = buildRibbonMesh('curb-l', curbPosL, curbUv, curbIdx, scene);
-  curbL.material = curbMat;
-  curbL.parent = root;
+  curbL.material = curbMat; curbL.parent = root; curbL.freezeWorldMatrix();
   const curbR = buildRibbonMesh('curb-r', curbPosR, curbUv, curbIdx, scene);
-  curbR.material = curbMat;
-  curbR.parent = root;
+  curbR.material = curbMat; curbR.parent = root; curbR.freezeWorldMatrix();
+
+  const shMat = new PBRMaterial('shoulder-mat', scene);
+  shMat.albedoColor = track.environmentType === 'gp'
+    ? Color3.FromHexString('#b5a58a') // gravel trap runoff!
+    : track.environmentType === 'himalaya'
+      ? Color3.FromHexString('#6b727a')
+      : Color3.FromHexString('#232936');
+  shMat.roughness = 0.92;
+  shMat.backFaceCulling = false;
+  const shL = buildRibbonMesh('sh-l', shPosL, shUv, shIdx, scene);
+  shL.material = shMat; shL.parent = root; shL.freezeWorldMatrix();
+  const shR = buildRibbonMesh('sh-r', shPosR, shUv, shIdx, scene);
+  shR.material = shMat; shR.parent = root; shR.freezeWorldMatrix();
 
   const railMat = new PBRMaterial('rail-mat', scene);
   railMat.albedoColor = track.environmentType === 'tokyo' || track.environmentType === 'singapore'
     ? Color3.FromHexString('#1d2738')
-    : Color3.FromHexString('#b8c2cc');
+    : Color3.FromHexString('#c0c8d2');
   railMat.metallic = 0.65;
-  railMat.roughness = 0.42;
+  railMat.roughness = 0.4;
   if (track.environmentType === 'tokyo' || track.environmentType === 'singapore') {
-    railMat.emissiveColor = Color3.FromHexString(track.palette.accentColor).scale(0.18);
+    railMat.emissiveColor = Color3.FromHexString(track.palette.accentColor).scale(0.22);
   }
   railMat.backFaceCulling = false;
   const railL = buildRibbonMesh('rail-l', railPosL, railUv, railIdx, scene);
-  railL.material = railMat;
-  railL.parent = root;
+  railL.material = railMat; railL.parent = root; railL.freezeWorldMatrix();
   const railR = buildRibbonMesh('rail-r', railPosR, railUv, railIdx, scene);
-  railR.material = railMat;
-  railR.parent = root;
+  railR.material = railMat; railR.parent = root; railR.freezeWorldMatrix();
 }
 
 export function buildTrackEnvironment(
@@ -183,40 +321,50 @@ export function buildTrackEnvironment(
   const root = new TransformNode(`track-${track.id}`, scene);
   const boostPadMeshes: Mesh[] = [];
 
-  // 1. Ground plane
+  // 1. Ground & Ocean
   const ground = MeshBuilder.CreateGround('ground', { width: 2800, height: 2800 }, scene);
-  ground.position.y = -2.2;
+  ground.position.y = track.hasOcean ? -3.4 : -2.2;
   const groundMat = new PBRMaterial('ground-mat', scene);
   groundMat.albedoTexture = textures.ground;
-  groundMat.roughness = 0.92;
-  groundMat.metallic = 0.04;
+  groundMat.roughness = 0.94;
+  groundMat.metallic = 0.02;
   ground.material = groundMat;
   ground.receiveShadows = true;
   ground.parent = root;
+  ground.freezeWorldMatrix();
 
-  // 2. Ocean / Bay plane where applicable
   if (track.hasOcean) {
     const water = MeshBuilder.CreateGround('ocean', { width: 2600, height: 2600 }, scene);
     water.position.y = -1.6;
     const wMat = new PBRMaterial('ocean-mat', scene);
     wMat.albedoColor =
       track.environmentType === 'monaco'
-        ? Color3.FromHexString('#007fa8')
+        ? Color3.FromHexString('#007ea8')
         : track.environmentType === 'singapore'
-          ? Color3.FromHexString('#081e30')
-          : Color3.FromHexString('#284b63');
-    wMat.metallic = 0.6;
-    wMat.roughness = 0.14;
-    wMat.alpha = 0.9;
+          ? Color3.FromHexString('#081f34')
+          : Color3.FromHexString('#284c66');
+    wMat.metallic = 0.72;
+    wMat.roughness = 0.1;
+    wMat.environmentIntensity = 1.6;
+    wMat.alpha = 0.92;
     water.material = wMat;
     water.parent = root;
-    ground.position.y = -3.4;
+    water.freezeWorldMatrix();
   }
 
-  // 3. Road ribbon, curbs & guardrails
+  // 2. Road ribbon, shoulders, curbs & guardrails
   buildRoadAndBorders(scene, spline, track, textures, root);
 
-  // 4. Shared materials for props
+  // 3. Shared materials
+  const poleMat = new PBRMaterial('pole-mat', scene);
+  poleMat.albedoColor = new Color3(0.24, 0.28, 0.35);
+  poleMat.metallic = 0.85;
+  poleMat.roughness = 0.35;
+
+  const lampGlowMat = new StandardMaterial('lamp-glow', scene);
+  lampGlowMat.emissiveColor = isNight ? new Color3(1.5, 1.0, 0.65) : new Color3(0.85, 0.92, 1.0);
+  lampGlowMat.disableLighting = true;
+
   const chevronTex = createChevronTexture(scene);
   const chevronMat = new StandardMaterial('chevron-mat', scene);
   chevronMat.emissiveTexture = chevronTex;
@@ -224,267 +372,268 @@ export function buildTrackEnvironment(
   chevronMat.disableLighting = true;
   chevronMat.backFaceCulling = false;
 
-  const poleMat = new PBRMaterial('pole-mat', scene);
-  poleMat.albedoColor = new Color3(0.24, 0.28, 0.34);
-  poleMat.metallic = 0.85;
-  poleMat.roughness = 0.35;
-
-  const lampGlowMat = new StandardMaterial('lamp-glow', scene);
-  lampGlowMat.emissiveColor = isNight ? new Color3(1.4, 0.95, 0.62) : new Color3(0.8, 0.9, 1);
-  lampGlowMat.disableLighting = true;
-
   const bldgMat = new PBRMaterial('bldg-mat', scene);
-  bldgMat.albedoTexture = track.environmentType === 'tokyo' || track.environmentType === 'singapore'
+  const bTex = track.environmentType === 'tokyo' || track.environmentType === 'singapore'
     ? textures.buildingNeon
     : textures.building;
-  bldgMat.emissiveTexture = isNight
-    ? track.environmentType === 'tokyo' || track.environmentType === 'singapore'
-      ? textures.buildingNeon
-      : textures.building
-    : null;
-  bldgMat.emissiveColor = isNight ? new Color3(0.7, 0.8, 0.95) : Color3.Black();
-  bldgMat.roughness = 0.45;
-  bldgMat.metallic = 0.35;
+  bldgMat.albedoTexture = bTex;
+  if (isNight) {
+    bldgMat.emissiveTexture = bTex;
+    bldgMat.emissiveColor = new Color3(0.75, 0.82, 0.96);
+  }
+  bldgMat.roughness = track.environmentType === 'dubai' ? 0.18 : 0.48;
+  bldgMat.metallic = track.environmentType === 'dubai' ? 0.72 : 0.3;
 
-  const boostMat = new StandardMaterial('boost-mat', scene);
-  boostMat.emissiveColor = new Color3(0.05, 0.95, 1.0);
-  boostMat.diffuseColor = new Color3(0.05, 0.95, 1.0);
-  boostMat.alpha = 0.78;
-  boostMat.disableLighting = true;
-  boostMat.backFaceCulling = false;
+  const trunkMat = new PBRMaterial('trunk-mat', scene);
+  trunkMat.albedoColor = Color3.FromHexString('#4a3728');
+  trunkMat.roughness = 0.95;
+
+  const leafMat = new PBRMaterial('leaf-mat', scene);
+  leafMat.albedoTexture = textures.foliage;
+  leafMat.roughness = 0.88;
 
   const tunnelMat = new PBRMaterial('tunnel-mat', scene);
-  tunnelMat.albedoColor = new Color3(0.14, 0.16, 0.2);
-  tunnelMat.roughness = 0.85;
+  tunnelMat.albedoColor = new Color3(0.14, 0.16, 0.21);
+  tunnelMat.roughness = 0.82;
   tunnelMat.backFaceCulling = false;
 
   const coneMat = new StandardMaterial('cone-mat', scene);
   coneMat.diffuseColor = new Color3(1, 0.36, 0.05);
-  coneMat.emissiveColor = new Color3(0.35, 0.12, 0.0);
+  coneMat.emissiveColor = new Color3(0.35, 0.12, 0);
 
   const barrierMat = new StandardMaterial('bar-mat', scene);
   barrierMat.diffuseTexture = textures.barrier;
   barrierMat.emissiveTexture = textures.barrier;
-  barrierMat.emissiveColor = new Color3(0.18, 0.18, 0.2);
+  barrierMat.emissiveColor = new Color3(0.2, 0.2, 0.22);
 
-  // 5. Start/Finish Gantry (`VELOCITY X`)
+  const sponsorMat = new StandardMaterial('sponsor-mat', scene);
+  sponsorMat.diffuseTexture = textures.sponsor;
+  sponsorMat.emissiveTexture = textures.sponsor;
+  sponsorMat.emissiveColor = new Color3(0.2, 0.22, 0.26);
+
+  const boostMat = new StandardMaterial('boost-mat', scene);
+  boostMat.emissiveColor = new Color3(0.05, 0.95, 1.0);
+  boostMat.diffuseColor = new Color3(0.05, 0.95, 1.0);
+  boostMat.alpha = 0.75;
+  boostMat.disableLighting = true;
+  boostMat.backFaceCulling = false;
+
+  // Batched mesh arrays -> merged into minimal draw calls!
+  const poles: Mesh[] = [];
+  const bulbs: Mesh[] = [];
+  const chevrons: Mesh[] = [];
+  const bldgs: Mesh[] = [];
+  const trunks: Mesh[] = [];
+  const leaves: Mesh[] = [];
+  const tunnels: Mesh[] = [];
+  const bridges: Mesh[] = [];
+  const cones: Mesh[] = [];
+  const barriers: Mesh[] = [];
+  const sponsors: Mesh[] = [];
+  const neonStrips: Mesh[] = [];
+
+  // 4. Start / Finish Gantry
   const s0 = spline.samples[0];
-  const gantry = new TransformNode('start-gantry', scene);
-  gantry.position.set(s0.x, s0.y, s0.z);
-  gantry.rotation.y = Math.atan2(s0.tx, s0.tz);
-  gantry.parent = root;
-
-  const gw = s0.width + 4;
+  const gYaw = Math.atan2(s0.tx, s0.tz);
+  const gw = s0.width + 4.5;
   for (const side of [-1, 1]) {
-    const col = MeshBuilder.CreateBox(`g-col-${side}`, { width: 1.4, height: 10.5, depth: 1.4 }, scene);
-    col.position.set(side * (gw * 0.5), 5.2, 0);
-    col.material = poleMat;
-    col.parent = gantry;
+    const col = MeshBuilder.CreateBox(`gcol${side}`, { width: 1.4, height: 10.6, depth: 1.4 }, scene);
+    col.position.set(s0.x + s0.rx * side * gw * 0.5, s0.y + 5.2, s0.z + s0.rz * side * gw * 0.5);
+    col.rotation.y = gYaw;
+    poles.push(col);
   }
-  const banner = MeshBuilder.CreateBox('g-banner', { width: gw + 1.8, height: 2.8, depth: 1.6 }, scene);
-  banner.position.set(0, 9.6, 0);
+  const banner = MeshBuilder.CreateBox('g-banner', { width: gw + 2, height: 2.8, depth: 1.4 }, scene);
+  banner.position.set(s0.x, s0.y + 9.6, s0.z);
+  banner.rotation.y = gYaw;
   const bannerMat = new StandardMaterial('g-banner-mat', scene);
   bannerMat.emissiveTexture = textures.startBanner;
   bannerMat.diffuseTexture = textures.startBanner;
   bannerMat.disableLighting = true;
   banner.material = bannerMat;
-  banner.parent = gantry;
+  banner.parent = root;
+  banner.freezeWorldMatrix();
 
-  // 6. Place trackside props along the spline
+  // 5. Collect scenery meshes along spline
   const samples = spline.samples;
   const n = samples.length;
-  const propStep = lowSpec ? 9 : 6;
-  const neonColors = ['#ff2e93', '#00e5ff', '#7c4dff', '#ffab00'];
-
+  const propStep = lowSpec ? 10 : 6;
   for (let i = 0; i < n; i += propStep) {
     const s = samples[i];
     const yaw = Math.atan2(s.tx, s.tz);
     const hw = s.width * 0.5;
 
-    // Streetlights
     if (i % (propStep * 2) === 0 && !s.tunnel) {
       for (const side of [-1, 1]) {
-        const px = s.x + s.rx * side * (hw + 2.4);
-        const pz = s.z + s.rz * side * (hw + 2.4);
-        const pole = MeshBuilder.CreateCylinder(`pole-${i}-${side}`, { height: 7.5, diameter: 0.25, tessellation: 6 }, scene);
-        pole.position.set(px, s.y + 3.7, pz);
-        pole.material = poleMat;
-        pole.parent = root;
+        const px = s.x + s.rx * side * (hw + 2.7);
+        const pz = s.z + s.rz * side * (hw + 2.7);
+        const p = MeshBuilder.CreateCylinder(`p${i}${side}`, { height: 7.4, diameter: 0.24, tessellation: 5 }, scene);
+        p.position.set(px, s.y + 3.7, pz);
+        poles.push(p);
 
-        const bulb = MeshBuilder.CreateBox(`bulb-${i}-${side}`, { width: 1.3, height: 0.22, depth: 0.45 }, scene);
-        bulb.position.set(px - s.rx * side * 0.65, s.y + 7.4, pz - s.rz * side * 0.65);
-        bulb.rotation.y = yaw;
-        bulb.material = lampGlowMat;
-        bulb.parent = root;
+        const b = MeshBuilder.CreateBox(`b${i}${side}`, { width: 1.35, height: 0.2, depth: 0.42 }, scene);
+        b.position.set(px - s.rx * side * 0.7, s.y + 7.4, pz - s.rz * side * 0.7);
+        b.rotation.y = yaw;
+        bulbs.push(b);
       }
     }
 
-    // Glowing Cyan Turn Chevrons on sharp corners!
     if (Math.abs(s.curvature) > 0.22 && !s.tunnel) {
       const outside = s.curvature > 0 ? -1 : 1;
-      const cx = s.x + s.rx * outside * (hw + 2.2);
-      const cz = s.z + s.rz * outside * (hw + 2.2);
-      const sign = MeshBuilder.CreatePlane(`chev-${i}`, { width: 3.1, height: 2.3 }, scene);
-      sign.position.set(cx, s.y + 2.4, cz);
+      const sign = MeshBuilder.CreatePlane(`ch${i}`, { width: 3.1, height: 2.2 }, scene);
+      sign.position.set(s.x + s.rx * outside * (hw + 2.4), s.y + 2.4, s.z + s.rz * outside * (hw + 2.4));
       sign.rotation.y = yaw + (outside > 0 ? 0.25 : -0.25);
-      sign.material = chevronMat;
-      sign.parent = root;
+      chevrons.push(sign);
     }
 
-    // Tunnel arches
-    if (s.tunnel && i % propStep === 0) {
-      const arch = MeshBuilder.CreateTorus(`tun-${i}`, { diameter: s.width + 5, thickness: 4.2, tessellation: 14 }, scene);
+    if (s.tunnel) {
+      const arch = MeshBuilder.CreateTorus(`tn${i}`, { diameter: s.width + 5.6, thickness: 4.0, tessellation: 12 }, scene);
       arch.position.set(s.x, s.y + 1.5, s.z);
       arch.rotation.y = yaw;
-      arch.scaling.set(1, 0.72, 1.35);
-      arch.material = tunnelMat;
-      arch.parent = root;
+      arch.scaling.set(1, 0.72, 1.4);
+      tunnels.push(arch);
     }
 
-    // Bridge support pillars
     if (s.bridge && i % (propStep * 2) === 0 && s.y > 1.2) {
-      const pillar = MeshBuilder.CreateBox(`br-${i}`, { width: s.width * 0.85, height: s.y + 5, depth: 2.4 }, scene);
-      pillar.position.set(s.x, s.y * 0.5 - 2.5, s.z);
-      pillar.rotation.y = yaw;
-      pillar.material = tunnelMat;
-      pillar.parent = root;
+      const pil = MeshBuilder.CreateBox(`br${i}`, { width: s.width * 0.85, height: s.y + 5, depth: 2.4 }, scene);
+      pil.position.set(s.x, s.y * 0.5 - 2.5, s.z);
+      pil.rotation.y = yaw;
+      bridges.push(pil);
     }
 
-    // Boost pads
     if (s.boostPad && i % propStep === 0) {
-      const pad = MeshBuilder.CreatePlane(`pad-${i}`, { width: 6.2, height: 10 }, scene);
+      const pad = MeshBuilder.CreatePlane(`pad${i}`, { width: 6.2, height: 10 }, scene);
       pad.position.set(s.x, s.y + 0.08, s.z);
       pad.rotation.x = Math.PI * 0.5;
       pad.rotation.y = yaw;
       pad.material = boostMat;
       pad.parent = root;
+      pad.freezeWorldMatrix();
       boostPadMeshes.push(pad);
     }
 
-    // Traffic cones & roadwork chicane barriers on Himalayan coast (visual callback!)
     if (track.hasSecurityChase && i > 12 && i % 24 === 0 && !s.tunnel && !s.ramp) {
-      const cone = MeshBuilder.CreateCylinder(`cone-${i}`, { height: 0.9, diameterTop: 0.08, diameterBottom: 0.45, tessellation: 8 }, scene);
-      cone.position.set(s.x + s.rx * (hw - 2.8), s.y + 0.45, s.z + s.rz * (hw - 2.8));
-      cone.material = coneMat;
-      cone.parent = root;
-
+      const c = MeshBuilder.CreateCylinder(`cn${i}`, { height: 0.9, diameterTop: 0.08, diameterBottom: 0.45, tessellation: 6 }, scene);
+      c.position.set(s.x + s.rx * (hw - 2.8), s.y + 0.45, s.z + s.rz * (hw - 2.8));
+      cones.push(c);
       if (i % 48 === 0) {
-        const bar = MeshBuilder.CreateBox(`bar-${i}`, { width: 3.4, height: 1.5, depth: 0.28 }, scene);
+        const bar = MeshBuilder.CreateBox(`ba${i}`, { width: 3.4, height: 1.5, depth: 0.28 }, scene);
         bar.position.set(s.x - s.rx * (hw - 2.4), s.y + 0.78, s.z - s.rz * (hw - 2.4));
         bar.rotation.y = yaw;
-        bar.material = barrierMat;
-        bar.parent = root;
+        barriers.push(bar);
       }
     }
 
-    // Neon highway gantries in Tokyo & Singapore
-    if (s.neonZone && i % (propStep * 6) === 0 && i > 0) {
-      const nBar = MeshBuilder.CreateBox(`ng-${i}`, { width: s.width + 5, height: 0.7, depth: 0.6 }, scene);
-      nBar.position.set(s.x, s.y + 8.6, s.z);
-      nBar.rotation.y = yaw;
-      const nm = new StandardMaterial(`nm-${i}`, scene);
-      nm.emissiveColor = Color3.FromHexString(neonColors[(i / 6) % neonColors.length]);
-      nm.disableLighting = true;
-      nBar.material = nm;
-      nBar.parent = root;
+    if (i % 24 === 0 && i > 0 && !s.tunnel) {
+      const sp = MeshBuilder.CreatePlane(`sp${i}`, { width: 10.5, height: 2.1 }, scene);
+      const sd = i % 48 === 0 ? 1 : -1;
+      sp.position.set(s.x + s.rx * sd * (hw + 2.2), s.y + 1.55, s.z + s.rz * sd * (hw + 2.2));
+      sp.rotation.y = yaw + (sd > 0 ? -Math.PI * 0.5 : Math.PI * 0.5);
+      sponsors.push(sp);
     }
 
-    // Scenery clusters outside the track
+    if (s.neonZone && i % (propStep * 6) === 0 && i > 0) {
+      const ng = MeshBuilder.CreateBox(`ng${i}`, { width: s.width + 5.2, height: 0.65, depth: 0.55 }, scene);
+      ng.position.set(s.x, s.y + 8.6, s.z);
+      ng.rotation.y = yaw;
+      neonStrips.push(ng);
+    }
+
+    // Trackside buildings & multi-tier foliage trees
     if (i % (propStep * 2) === 0) {
       for (const side of [-1, 1]) {
-        const dist = hw + 22 + ((i * 17 + (side > 0 ? 13 : 5)) % 42);
+        const r = hash1(i * 3.1 + side * 7.7);
+        const dist = hw + 22 + r * 42;
         const ox = s.x + s.rx * side * dist;
         const oz = s.z + s.rz * side * dist;
 
         if (track.hasBuildings && (i + (side > 0 ? 3 : 0)) % 4 === 0) {
-          const bh =
-            track.environmentType === 'tokyo' || track.environmentType === 'dubai' || track.environmentType === 'singapore'
-              ? 36 + ((i * 23) % 95)
-              : 14 + ((i * 11) % 24);
-          const bw = 14 + ((i * 7) % 18);
-          const bldg = MeshBuilder.CreateBox(`bldg-${i}-${side}`, { width: bw, height: bh, depth: bw }, scene);
-          bldg.position.set(ox, bh * 0.5 - 2.5, oz);
-          bldg.rotation.y = yaw;
-          bldg.material = bldgMat;
-          bldg.parent = root;
+          const isHigh = track.environmentType === 'tokyo' || track.environmentType === 'dubai' || track.environmentType === 'singapore';
+          const bh = isHigh ? 36 + r * 105 : 14 + r * 22;
+          const bw = 14 + hash1(i + side) * 18;
+          const bl = MeshBuilder.CreateBox(`bl${i}${side}`, { width: bw, height: bh, depth: bw }, scene);
+          bl.position.set(ox, bh * 0.5 - 2.5, oz);
+          bl.rotation.y = yaw;
+          bldgs.push(bl);
+          // Stepped skyscraper crown for realistic silhouette!
+          if (isHigh && r > 0.42) {
+            const top = MeshBuilder.CreateBox(`bt${i}${side}`, { width: bw * 0.68, height: bh * 0.25, depth: bw * 0.68 }, scene);
+            top.position.set(ox, bh + bh * 0.1 - 2.5, oz);
+            top.rotation.y = yaw;
+            bldgs.push(top);
+          }
         } else if (track.hasForest && !s.tunnel) {
-          const treeMat = new PBRMaterial(`tmat-${i}-${side}`, scene);
-          treeMat.albedoColor = track.environmentType === 'himalaya'
-            ? Color3.FromHexString('#26422b')
-            : Color3.FromHexString('#2e6b35');
-          treeMat.roughness = 0.9;
-          const tree = MeshBuilder.CreateCylinder(
-            `tree-${i}-${side}`,
-            { height: 10 + (i % 7), diameterTop: 0.4, diameterBottom: 4.5, tessellation: 6 },
-            scene,
-          );
-          tree.position.set(ox, s.y + 4.5, oz);
-          tree.material = treeMat;
-          tree.parent = root;
+          // Realistic multi-tier cedar/pine tree (NOT a single bare cone!)
+          const scale = 0.8 + r * 0.65;
+          const tr = MeshBuilder.CreateCylinder(`tr${i}${side}`, { height: 4.5 * scale, diameter: 0.7 * scale, tessellation: 5 }, scene);
+          tr.position.set(ox, s.y + 1.8 * scale, oz);
+          trunks.push(tr);
+          for (let tier = 0; tier < 3; tier++) {
+            const lf = MeshBuilder.CreateCylinder(
+              `lf${i}${side}${tier}`,
+              { height: (4.6 - tier * 0.7) * scale, diameterTop: 0.5 * scale, diameterBottom: (5.2 - tier * 1.25) * scale, tessellation: 7 },
+              scene,
+            );
+            lf.position.set(ox, s.y + (4.2 + tier * 2.5) * scale, oz);
+            leaves.push(lf);
+          }
         }
       }
     }
   }
 
-  // 7. Grandstands near start/finish for GP, Monaco & Singapore
+  // Grandstands & Pit Complex for GP / Monaco / Singapore
   if (track.hasGrandstands) {
-    const gsMat = new PBRMaterial('gs-mat', scene);
-    gsMat.albedoColor = Color3.FromHexString('#2f3948');
-    gsMat.roughness = 0.65;
     for (const side of [-1, 1]) {
-      const gs = MeshBuilder.CreateBox(`gs-${side}`, { width: 18, height: 11, depth: 82 }, scene);
-      gs.position.set(s0.x + s0.rx * side * (s0.width * 0.5 + 16), s0.y + 4.5, s0.z + 20);
-      gs.rotation.y = Math.atan2(s0.tx, s0.tz);
-      gs.material = gsMat;
-      gs.parent = root;
+      const gs = MeshBuilder.CreateBox(`gs${side}`, { width: 16, height: 11, depth: 82 }, scene);
+      gs.position.set(s0.x + s0.rx * side * (s0.width * 0.5 + 24), s0.y + 4.8, s0.z + 24);
+      gs.rotation.y = gYaw;
+      bldgs.push(gs);
+      const roof = MeshBuilder.CreateBox(`gsr${side}`, { width: 19, height: 0.9, depth: 84 }, scene);
+      roof.position.set(s0.x + s0.rx * side * (s0.width * 0.5 + 22), s0.y + 10.4, s0.z + 24);
+      roof.rotation.y = gYaw;
+      poles.push(roof);
     }
   }
 
-  // 8. Dramatic distant mountains / snow peaks / dunes
+  // Monaco Marina Yachts
+  if (track.environmentType === 'monaco') {
+    const yachtMat = new PBRMaterial('yacht-mat', scene);
+    yachtMat.albedoColor = Color3.FromHexString('#f4f6f9');
+    yachtMat.roughness = 0.25;
+    yachtMat.metallic = 0.2;
+    const yachts: Mesh[] = [];
+    for (let y = 0; y < 5; y++) {
+      const hull = MeshBuilder.CreateBox(`yacht${y}`, { width: 4.5, height: 2.2, depth: 16 + (y % 2) * 5 }, scene);
+      hull.position.set(170 + y * 28, -0.8, 120 + (y % 2) * 24);
+      hull.rotation.y = 0.35;
+      yachts.push(hull);
+    }
+    mergeStatic(yachts, yachtMat, 'monaco-yachts', root);
+  }
+
+  // MERGE EVERYTHING INTO ~12 TOTAL DRAW CALLS (massive FPS jump!)
+  mergeStatic(poles, poleMat, 'merged-poles', root);
+  mergeStatic(bulbs, lampGlowMat, 'merged-bulbs', root);
+  mergeStatic(chevrons, chevronMat, 'merged-chevrons', root);
+  mergeStatic(bldgs, bldgMat, 'merged-buildings', root, false);
+  mergeStatic(trunks, trunkMat, 'merged-trunks', root);
+  mergeStatic(leaves, leafMat, 'merged-leaves', root);
+  mergeStatic(tunnels, tunnelMat, 'merged-tunnels', root);
+  mergeStatic(bridges, tunnelMat, 'merged-bridges', root);
+  mergeStatic(cones, coneMat, 'merged-cones', root);
+  mergeStatic(barriers, barrierMat, 'merged-barriers', root);
+  mergeStatic(sponsors, sponsorMat, 'merged-sponsors', root);
+  const neonMat = new StandardMaterial('neon-gantry-mat', scene);
+  neonMat.emissiveColor = Color3.FromHexString(track.palette.accentColor);
+  neonMat.disableLighting = true;
+  mergeStatic(neonStrips, neonMat, 'merged-neon', root);
+
+  // 6. Smooth FBM Mountain / Dune Terrain Ring (NO triangular cone placeholders!)
   if (track.hasMountains || track.environmentType === 'dubai') {
-    const mCount = lowSpec ? 14 : 22;
-    const mMat = new PBRMaterial('mtn-mat', scene);
-    mMat.albedoColor =
-      track.environmentType === 'dubai'
-        ? Color3.FromHexString('#d69e66')
-        : track.environmentType === 'himalaya'
-          ? Color3.FromHexString('#687482')
-          : Color3.FromHexString('#4d6b53');
-    mMat.roughness = 0.92;
-    const snowMat = new PBRMaterial('snow-cap-mat', scene);
-    snowMat.albedoColor = Color3.FromHexString('#eef2f6');
-    snowMat.roughness = 0.72;
-
-    const cx = (spline.bounds.minX + spline.bounds.maxX) * 0.5;
-    const cz = (spline.bounds.minZ + spline.bounds.maxZ) * 0.5;
-    for (let k = 0; k < mCount; k++) {
-      const ang = (k / mCount) * Math.PI * 2;
-      const rad = 520 + (k % 3) * 140;
-      const h = track.environmentType === 'dubai' ? 55 + (k % 4) * 28 : 130 + (k % 5) * 58;
-      const d = track.environmentType === 'dubai' ? 220 + (k % 3) * 80 : 155 + (k % 4) * 65;
-      const m = MeshBuilder.CreateCylinder(
-        `mtn-${k}`,
-        { height: h, diameterTop: track.environmentType === 'dubai' ? 22 : 10, diameterBottom: d, tessellation: 7 },
-        scene,
-      );
-      m.position.set(cx + Math.cos(ang) * rad, h * 0.42 - 12, cz + Math.sin(ang) * rad);
-      m.material = mMat;
-      m.parent = root;
-
-      if (track.environmentType === 'himalaya') {
-        const cap = MeshBuilder.CreateCylinder(
-          `cap-${k}`,
-          { height: h * 0.34, diameterTop: 6, diameterBottom: d * 0.36, tessellation: 7 },
-          scene,
-        );
-        cap.position.set(m.position.x, m.position.y + h * 0.34, m.position.z);
-        cap.material = snowMat;
-        cap.parent = root;
-      }
-    }
+    buildTerrainRing(scene, track, spline, root, lowSpec);
   }
 
-  // 9. Hovering Security Helicopter for cinematic Himalayan Drift / Chase vibes!
+  // 7. Hovering Security Helicopter for cinematic chase tracks
   let helicopter: BuiltTrack['helicopter'];
   if (track.hasSecurityChase) {
     const hs = spline.samples[Math.floor(n * 0.14)];
@@ -498,35 +647,19 @@ export function buildTrackEnvironment(
 
     const hMat = new PBRMaterial('heli-mat', scene);
     hMat.albedoColor = Color3.FromHexString('#1e293b');
-    hMat.metallic = 0.6;
-    hMat.roughness = 0.35;
-
+    hMat.metallic = 0.65; hMat.roughness = 0.35;
     const fus = MeshBuilder.CreateBox('heli-body', { width: 2.2, height: 1.8, depth: 5.8 }, scene);
-    fus.material = hMat;
-    fus.parent = hRoot;
+    fus.material = hMat; fus.parent = hRoot;
     const boom = MeshBuilder.CreateBox('heli-boom', { width: 0.7, height: 0.7, depth: 6.2 }, scene);
-    boom.position.set(0, 0.4, -5.2);
-    boom.material = hMat;
-    boom.parent = hRoot;
-
+    boom.position.set(0, 0.4, -5.2); boom.material = hMat; boom.parent = hRoot;
     const rotor = MeshBuilder.CreateBox('heli-rotor', { width: 10.5, height: 0.12, depth: 0.5 }, scene);
-    rotor.position.set(0, 1.35, 0);
-    rotor.material = hMat;
-    rotor.parent = hRoot;
-
+    rotor.position.set(0, 1.35, 0); rotor.material = hMat; rotor.parent = hRoot;
     const tailRotor = MeshBuilder.CreateBox('heli-trotor', { width: 0.12, height: 2.1, depth: 0.3 }, scene);
-    tailRotor.position.set(0.45, 0.6, -8.1);
-    tailRotor.material = hMat;
-    tailRotor.parent = hRoot;
-
+    tailRotor.position.set(0.45, 0.6, -8.1); tailRotor.material = hMat; tailRotor.parent = hRoot;
     const searchMat = new StandardMaterial('heli-light', scene);
-    searchMat.emissiveColor = new Color3(1.2, 1.4, 2.0);
-    searchMat.disableLighting = true;
-    const lightPod = MeshBuilder.CreateSphere('heli-pod', { diameter: 0.9 }, scene);
-    lightPod.position.set(0, -1.0, 2.5);
-    lightPod.material = searchMat;
-    lightPod.parent = hRoot;
-
+    searchMat.emissiveColor = new Color3(1.2, 1.4, 2.0); searchMat.disableLighting = true;
+    const lightPod = MeshBuilder.CreateSphere('heli-pod', { diameter: 0.85 }, scene);
+    lightPod.position.set(0, -1.0, 2.5); lightPod.material = searchMat; lightPod.parent = hRoot;
     helicopter = { root: hRoot, rotor, tailRotor, baseX, baseY, baseZ };
   }
 

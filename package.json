@@ -2,7 +2,7 @@
   "name": "velocityx",
   "private": true,
   "version": "1.0.0",
-  "description": "VelocityX Ã¢â‚¬â€ Ultimate Street Racing | Open-source 3D browser racing game built with Babylon.js (WebGPU/WebGL2), React, TypeScript, and Vite by Ayush Bhushan.",
+  "description": "VelocityX — Ultimate Street Racing | Open-source 3D browser racing game built with Babylon.js (WebGPU/WebGL2), React, TypeScript, and Vite by Ayush Bhushan.",
   "type": "module",
   "scripts": {
     "dev": "vite",

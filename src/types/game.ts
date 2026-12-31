@@ -1,6 +1,8 @@
 export type VehicleClass = 'D' | 'C' | 'B' | 'A' | 'S';
 export type Drivetrain = 'RWD' | 'AWD' | 'FWD';
-export type GraphicsPreset = 'LOW' | 'MEDIUM' | 'HIGH' | 'ULTRA';
+export type GraphicsPreset = 'POTATO' | 'LOW' | 'MEDIUM' | 'HIGH' | 'ULTRA';
+export type DrivingPreset = 'arcade' | 'sport' | 'simulation';
+export type QualityTier = 'off' | 'low' | 'medium' | 'high' | 'ultra';
 export type RenderBackend = 'WebGPU' | 'WebGL2';
 
 export type WeatherType =
@@ -28,9 +30,11 @@ export type GameMode =
 export type CameraMode =
   | 'chase'
   | 'close'
+  | 'far'
   | 'hood'
-  | 'cockpit'
   | 'bumper'
+  | 'cockpit'
+  | 'cinematic'
   | 'replay';
 
 export type NitroMode = 'none' | 'standard' | 'perfect' | 'maximum' | 'shockwave';
@@ -248,6 +252,14 @@ export interface KeyBindings {
   touchdrive: string;
 }
 
+export interface DrivingAssists {
+  preset: DrivingPreset;
+  abs: boolean;
+  tractionControl: boolean;
+  stabilityControl: boolean;
+  brakeBias: number; // 0.5..0.75 front bias
+}
+
 export interface ControlSettings {
   keyBindings: KeyBindings;
   steeringSensitivity: number; // 0.5..2.0
@@ -258,6 +270,9 @@ export interface ControlSettings {
   manualTransmission: boolean;
   vibration: boolean;
   showTouchControls: 'auto' | 'always' | 'never';
+  touchOpacity: number;
+  touchScale: number;
+  drivingAssists: DrivingAssists;
 }
 
 export interface AudioSettings {
@@ -265,6 +280,7 @@ export interface AudioSettings {
   engineVolume: number;
   sfxVolume: number;
   ambientVolume: number;
+  musicVolume: number;
   uiVolume: number;
   muted: boolean;
 }
@@ -284,6 +300,12 @@ export interface GraphicsSettings {
   colorblindMode: boolean;
   textScale: number; // 0.9..1.25
   fpsLimit: number;
+  adaptiveResolution: boolean;
+  shadowQuality: QualityTier;
+  reflectionQuality: QualityTier;
+  particleQuality: QualityTier;
+  antialiasing: boolean;
+  depthOfField: boolean;
 }
 
 export interface GameSettings {
@@ -352,6 +374,12 @@ export interface HUDTelemetrySnapshot {
   playerProgress: number; // 0..1
   damageLevel: number; // 0..1
   ghostDeltaMs: number | null;
+  slipstreaming: boolean;
+  inTunnel: boolean;
+  drivingPreset: DrivingPreset;
+  drawCalls: number;
+  activeMeshes: number;
+  activeTriangles: number;
 }
 
 export interface TelemetrySample {

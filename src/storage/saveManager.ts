@@ -134,6 +134,10 @@ function mergeSaveWithDefaults(raw: Partial<SaveData>): SaveData {
           ...def.settings.controls.keyBindings,
           ...(raw.settings?.controls?.keyBindings ?? {}),
         },
+        drivingAssists: {
+          ...def.settings.controls.drivingAssists,
+          ...(raw.settings?.controls?.drivingAssists ?? {}),
+        },
       },
       audio: { ...def.settings.audio, ...(raw.settings?.audio ?? {}) },
       graphics: { ...def.settings.graphics, ...(raw.settings?.graphics ?? {}) },

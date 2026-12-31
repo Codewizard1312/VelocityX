@@ -170,7 +170,7 @@ export function stepVehiclePhysics(
   trackSurface: SurfaceType,
   weather: WeatherType,
   dt: number,
-  options?: { unlimitedNitro?: boolean; isAI?: boolean },
+  options?: { unlimitedNitro?: boolean; isAI?: boolean; preset?: 'arcade' | 'sport' | 'simulation'; slipstream?: boolean; tractionControl?: boolean; stabilityControl?: boolean },
 ): { hitWall: boolean; hitBoostPad: boolean; landedHard: boolean; gearShifted: boolean } {
   const clampedDt = Math.min(0.05, Math.max(0.001, dt));
   state.simTimeSec += clampedDt;
@@ -343,7 +343,9 @@ export function stepVehiclePhysics(
         : 1.0;
   const effectiveTopSpeedMs = baseTopSpeedMs * surfaceSpeedPenalty;
 
-  const baseAccel = (11.5 + stats.acceleration * 0.165) * nitroAccelMult;
+  const presetAccel = options?.preset === 'arcade' ? 1.1 : options?.preset === 'simulation' ? 0.94 : 1.0;
+  const slipMult = options?.slipstream ? 1.14 : 1.0;
+  const baseAccel = (11.5 + stats.acceleration * 0.165) * nitroAccelMult * presetAccel * slipMult;
   const speedRatio = Math.max(0, Math.abs(localForward) / Math.max(1, effectiveTopSpeedMs));
   // Torque falloff near redline, stronger mid-range punch
   const torqueFactor = Math.max(0.18, 1.15 - speedRatio * 0.92);
@@ -420,7 +422,8 @@ export function stepVehiclePhysics(
 
   // Lateral grip vs sliding
   if (!state.airborne) {
-    const lateralKill = wantsSlide ? 1.65 : 9.8 * gripMult;
+    const stabBoost = options?.stabilityControl === false ? 0.8 : options?.preset === 'arcade' ? 1.2 : 1.0;
+    const lateralKill = wantsSlide ? (options?.preset === 'arcade' ? 2.1 : options?.preset === 'simulation' ? 1.28 : 1.65) : 9.8 * gripMult * stabBoost;
     localRight *= Math.max(0, 1 - lateralKill * clampedDt);
 
     if (wantsSlide) {

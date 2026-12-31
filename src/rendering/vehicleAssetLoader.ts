@@ -26,7 +26,58 @@ export interface VehicleAssetMeta {
 
 // Vehicles with verified real GLB models bundled in public/assets/vehicles/
 const GLB_REGISTRY: Record<string, string> = {
+  'vanguard-gtr': '/assets/vehicles/vanguard-gtr/model.glb',
+  'raijin-r34': '/assets/vehicles/raijin-r34/model.glb',
+  'kitsune-z35': '/assets/vehicles/kitsune-z35/model.glb',
+  'aether-lm': '/assets/vehicles/aether-lm/model.glb',
+  'tempest-zr': '/assets/vehicles/tempest-zr/model.glb',
+  'dominion-gt': '/assets/vehicles/dominion-gt/model.glb',
+  'veleno-sv': '/assets/vehicles/veleno-sv/model.glb',
+  'rosso-tr': '/assets/vehicles/rosso-tr/model.glb',
+  'venom-gts': '/assets/vehicles/venom-gts/model.glb',
+  'falcon-wrc': '/assets/vehicles/falcon-wrc/model.glb',
+  'vortex-s1': '/assets/vehicles/vortex-s1/model.glb',
+  'falcon-gt': '/assets/vehicles/falcon-gt/model.glb',
+  'striker-r': '/assets/vehicles/striker-r/model.glb',
+  'phantom-rs': '/assets/vehicles/phantom-rs/model.glb',
+  'cyclone-x': '/assets/vehicles/cyclone-x/model.glb',
+  'venom-gt': '/assets/vehicles/venom-gt/model.glb',
+  'inferno-v8': '/assets/vehicles/inferno-v8/model.glb',
+  'tempest-r': '/assets/vehicles/tempest-r/model.glb',
+  'spectre-xr': '/assets/vehicles/spectre-xr/model.glb',
+  'titan-v12': '/assets/vehicles/titan-v12/model.glb',
+  'eclipse-rs': '/assets/vehicles/eclipse-rs/model.glb',
+  'thunderbolt-x': '/assets/vehicles/thunderbolt-x/model.glb',
+  'apex-one': '/assets/vehicles/apex-one/model.glb',
+  'nova-r': '/assets/vehicles/nova-r/model.glb',
   'velocity-hyperx': '/assets/vehicles/velocity-hyperx/model.glb',
+};
+
+const LOD1_REGISTRY: Record<string, string> = {
+  'vanguard-gtr': '/assets/vehicles/vanguard-gtr/lod1.glb',
+  'raijin-r34': '/assets/vehicles/raijin-r34/lod1.glb',
+  'kitsune-z35': '/assets/vehicles/kitsune-z35/lod1.glb',
+  'aether-lm': '/assets/vehicles/aether-lm/lod1.glb',
+  'tempest-zr': '/assets/vehicles/tempest-zr/lod1.glb',
+  'dominion-gt': '/assets/vehicles/dominion-gt/lod1.glb',
+  'veleno-sv': '/assets/vehicles/veleno-sv/lod1.glb',
+  'rosso-tr': '/assets/vehicles/rosso-tr/lod1.glb',
+  'venom-gts': '/assets/vehicles/venom-gts/lod1.glb',
+  'falcon-wrc': '/assets/vehicles/falcon-wrc/lod1.glb',
+  'vortex-s1': '/assets/vehicles/vortex-s1/lod1.glb',
+  'falcon-gt': '/assets/vehicles/falcon-gt/lod1.glb',
+  'striker-r': '/assets/vehicles/striker-r/lod1.glb',
+  'phantom-rs': '/assets/vehicles/phantom-rs/lod1.glb',
+  'cyclone-x': '/assets/vehicles/cyclone-x/lod1.glb',
+  'venom-gt': '/assets/vehicles/venom-gt/lod1.glb',
+  'inferno-v8': '/assets/vehicles/inferno-v8/lod1.glb',
+  'tempest-r': '/assets/vehicles/tempest-r/lod1.glb',
+  'spectre-xr': '/assets/vehicles/spectre-xr/lod1.glb',
+  'titan-v12': '/assets/vehicles/titan-v12/lod1.glb',
+  'eclipse-rs': '/assets/vehicles/eclipse-rs/lod1.glb',
+  'thunderbolt-x': '/assets/vehicles/thunderbolt-x/lod1.glb',
+  'apex-one': '/assets/vehicles/apex-one/lod1.glb',
+  'nova-r': '/assets/vehicles/nova-r/lod1.glb',
 };
 
 export function hasRealGlbForVehicle(id: string): boolean {
@@ -35,7 +86,7 @@ export function hasRealGlbForVehicle(id: string): boolean {
 
 export function getVehicleAssetMeta(id: string): VehicleAssetMeta {
   if (id in GLB_REGISTRY) {
-    return { id, glbUrl: GLB_REGISTRY[id], source: 'glb', lodCount: 1 };
+    return { id, glbUrl: GLB_REGISTRY[id], source: 'glb', lodCount: id in LOD1_REGISTRY ? 2 : 1 };
   }
   return { id, glbUrl: GLB_REGISTRY['velocity-hyperx'], source: 'procedural', lodCount: 1 };
 }
@@ -51,9 +102,9 @@ export async function loadRealGlbVehicleRig(
   customization: VehicleCustomization,
   namePrefix = 'glb-car',
   isGhost = false,
-  options?: { enableFlakeNoise?: boolean; enableSubsurface?: boolean },
+  options?: { enableFlakeNoise?: boolean; enableSubsurface?: boolean; useLod1?: boolean },
 ): Promise<VehicleRig | null> {
-  const url = GLB_REGISTRY[spec.id] ?? GLB_REGISTRY['velocity-hyperx'];
+  const url = (options?.useLod1 && LOD1_REGISTRY[spec.id]) ? LOD1_REGISTRY[spec.id] : (GLB_REGISTRY[spec.id] ?? GLB_REGISTRY['velocity-hyperx']);
   try {
     const result = await SceneLoader.ImportMeshAsync('', url, '', scene);
     const root = new TransformNode(`${namePrefix}-root`, scene);

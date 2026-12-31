@@ -6,7 +6,7 @@ import type {
 } from '../types/game';
 import { DEFAULT_SETTINGS, levelFromXp } from '../progression/catalog';
 import { TRACK_CATALOG } from '../tracks/trackCatalog';
-import { VEHICLE_CATALOG } from '../vehicles/vehicleCatalog';
+import { ALL_VEHICLES, FEATURED_VEHICLES } from '../vehicles/vehicleCatalog';
 
 const DB_NAME = 'velocityx-db';
 const DB_VERSION = 1;
@@ -21,8 +21,9 @@ export function sanitizeDriverName(name: string): string {
 
 export function createDefaultSave(): SaveData {
   const vehicles: Record<string, OwnedVehicleState> = {};
-  for (const v of VEHICLE_CATALOG) {
-    const isStarter = v.id === 'velocity-hyperx' || v.id === 'vortex-s1';
+  const featuredSet = new Set(FEATURED_VEHICLES.map((fv) => fv.id));
+  for (const v of ALL_VEHICLES) {
+    const isStarter = v.id === 'velocity-hyperx' || v.id === 'vortex-s1' || featuredSet.has(v.id);
     vehicles[v.id] = {
       unlocked: isStarter,
       upgrades: { topSpeed: 0, acceleration: 0, handling: 0, nitro: 0, brakes: 0 },
@@ -82,7 +83,7 @@ function mergeSaveWithDefaults(raw: Partial<SaveData>): SaveData {
     for (const [id, st] of Object.entries(raw.vehicles)) {
       if (mergedVehicles[id] && st && typeof st === 'object') {
         mergedVehicles[id] = {
-          unlocked: Boolean(st.unlocked) || id === 'velocity-hyperx' || id === 'vortex-s1',
+          unlocked: Boolean(st.unlocked) || id === 'velocity-hyperx' || id === 'vortex-s1' || mergedVehicles[id].unlocked,
           upgrades: {
             ...mergedVehicles[id].upgrades,
             ...(st.upgrades ?? {}),

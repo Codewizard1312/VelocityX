@@ -104,8 +104,9 @@ function buildTerrainRing(
   const cz = (spline.bounds.minZ + spline.bounds.maxZ) * 0.5;
   const segAng = lowDetail ? 56 : 96;
   const segRad = lowDetail ? 6 : 9;
-  const innerR = 390;
-  const outerR = 1150;
+  const trackSpan = Math.max(spline.bounds.maxX - spline.bounds.minX, spline.bounds.maxZ - spline.bounds.minZ);
+  const innerR = Math.max(390, trackSpan * 0.54);
+  const outerR = innerR + Math.max(850, trackSpan * 0.45);
   const seed = track.environmentType === 'himalaya' ? 1.7 : track.environmentType === 'dubai' ? 3.2 : 5.4;
 
   const positions: number[] = [];
@@ -337,7 +338,7 @@ export function buildTrackEnvironment(
   const boostPadMeshes: Mesh[] = [];
 
   // 1. Ground & Ocean
-  const ground = MeshBuilder.CreateGround('ground', { width: 2800, height: 2800 }, scene);
+  const ground = MeshBuilder.CreateGround('ground', { width: 6800, height: 6800 }, scene);
   ground.position.y = track.hasOcean ? -3.4 : -2.2;
   const groundMat = new PBRMaterial('ground-mat', scene);
   const gSet = track.environmentType === 'dubai' ? 'sand' : track.environmentType === 'himalaya' ? 'rock' : 'grass';
@@ -355,7 +356,7 @@ export function buildTrackEnvironment(
   ground.freezeWorldMatrix();
 
   if (track.hasOcean) {
-    const water = MeshBuilder.CreateGround('ocean', { width: 2600, height: 2600 }, scene);
+    const water = MeshBuilder.CreateGround('ocean', { width: 6600, height: 6600 }, scene);
     water.position.y = -1.6;
     const wMat = new PBRMaterial('ocean-mat', scene);
     wMat.albedoColor =
@@ -481,7 +482,7 @@ export function buildTrackEnvironment(
   // 5. Collect scenery meshes along spline
   const samples = spline.samples;
   const n = samples.length;
-  const propStep = lowSpec ? 10 : 6;
+  const propStep = lowSpec ? 6 : (spline.totalLength > 4500 ? 2 : 6);
   for (let i = 0; i < n; i += propStep) {
     const s = samples[i];
     const yaw = Math.atan2(s.tx, s.tz);

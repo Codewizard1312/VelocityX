@@ -1,5 +1,16 @@
 # Changelog
 
+## v7.0.0 — 2026-12-31
+### GLB Fleet, Real Recorded Audio, Extended Tracks & Zero-Warning Lint
+- Authored **24 distinct multi-part smooth-shaded GLB vehicles + 24 LOD1 opponent variants (48 `.glb` files)** via `tools/build_vehicle_glbs.py` v2 (flush curved glass carved from body shell, outward-normal winding, recessed wheel arches, separate tire/rim/disc/caliper nodes). Preserved Khronos `CarConcept.glb` (CC BY 4.0) for flagship `velocity-hyperx`.
+- Added **10 Featured Identities** (`Vanguard GTR`, `Raijin R34`, `Kitsune Z35`, `Aether LM`, `Tempest ZR`, `Dominion GT`, `Veleno SV`, `Rosso TR`, `Venom GTS`, `Falcon WRC`) while preserving all 15 legacy catalog cars, unlocks, and IndexedDB saves (**25 total vehicles**).
+- Wired AI opponents to load real **`LOD1` GLB models** (`fallbackCount: 0` verified in Playwright).
+- Downloaded & integrated **4 real Wikimedia Commons `OggS`/`Opus` audio recordings** (`rain_loop.ogg`, `rain_thunder.ogg`, `sport_exhaust.opus`, `roadster_exhaust.opus`) decoded cleanly in Chromium Web Audio API with tunnel acoustics and synth fallback.
+- Expanded **Alpine Storm** (`himalayan-drift`) to **8,191 m (`8.19 km`)** and **Neon Heights** (`tokyo-neon`) to **~6.5 km** while preserving legacy route/ghost IDs and tightening scenery/fog bounds.
+- Fixed all **4 React hook `exhaustive-deps` warnings** cleanly via refs (**0 errors, 0 warnings**!).
+- Added versioned single-player **`raceSnapshot.ts`**, hardened **`globalLeaderboard.ts`** (`LOCAL ONLY` label + opt-in dedup queue), and upgraded **`PerfMonitor`** (`warmingUp`, `p95`/`p99`, slow frames, one-click JSON export).
+- Added `tests/v7_systems.test.ts` (**27/27 unit tests passed**), `docs/ASSET_INVENTORY.md`, and real gameplay clip `docs/media/v7-gameplay-demo.webm`.
+
 ## v6.0.0 — 2026-12-31
 ### Advanced Photorealistic Rendering Engine (12 Techniques)
 - Added modular rendering architecture under `src/rendering/{core,materials,lighting,shadows,reflections,weather,particles,postprocessing,optimization}/`.

@@ -10,6 +10,7 @@ import {
 import { computeOpponentInput, createOpponentMeta } from '../src/opponents/opponentAI';
 import { buildRaceTelemetrySummary, classifyDrivingStyle, updateAISkillProfile } from '../src/machine-learning/aiEngine';
 import { createDefaultSave, exportSaveJson, importSaveJson, sanitizeDriverName } from '../src/storage/saveManager';
+import { GRAPHICS_PRESETS, detectHardwareProfile } from '../src/utils/hardwareOptimizer';
 
 describe('VelocityX Vehicle Collection', () => {
   it('contains exactly 15 fictional vehicles across classes D/C/B/A/S', () => {
@@ -163,3 +164,31 @@ describe('VelocityX Telemetry, AI/ML & Storage', () => {
   });
 });
 
+
+describe('VelocityX 3.0 Presets & Save Migration', () => {
+  it('provides all 5 functional graphics presets including POTATO', () => {
+    for (const p of ['POTATO', 'LOW', 'MEDIUM', 'HIGH', 'ULTRA'] as const) {
+      expect(GRAPHICS_PRESETS[p]).toBeDefined();
+      expect(GRAPHICS_PRESETS[p].resolutionScale).toBeGreaterThan(0.4);
+    }
+    expect(GRAPHICS_PRESETS.POTATO.resolutionScale!).toBeLessThan(GRAPHICS_PRESETS.ULTRA.resolutionScale!);
+  });
+
+  it('driving presets (arcade/sport/simulation) produce distinct physics feel', () => {
+    const track = getTrackById('grand-prix-arena');
+    const spline = buildTrackSpline(track, 20);
+    const car = getVehicleById('velocity-hyperx');
+    const a = createVehicleState(spline.samples[0].x, spline.samples[0].y, spline.samples[0].z, Math.atan2(spline.samples[0].tx, spline.samples[0].tz), 'asphalt', 0);
+    const s = createVehicleState(spline.samples[0].x, spline.samples[0].y, spline.samples[0].z, Math.atan2(spline.samples[0].tx, spline.samples[0].tz), 'asphalt', 0);
+    for (let i = 0; i < 60; i++) {
+      stepVehiclePhysics(a, { throttle: 1, brake: 0, steer: 0, drift: false, nitroPressed: false, nitroJustPressed: false }, car.stats, spline, 'asphalt', 'clear', 1 / 60, { preset: 'arcade' });
+      stepVehiclePhysics(s, { throttle: 1, brake: 0, steer: 0, drift: false, nitroPressed: false, nitroJustPressed: false }, car.stats, spline, 'asphalt', 'clear', 1 / 60, { preset: 'simulation' });
+    }
+    expect(a.speedKmh).toBeGreaterThan(s.speedKmh);
+  });
+
+  it('detects hardware profile cleanly', () => {
+    const hw = detectHardwareProfile();
+    expect(['POTATO', 'LOW', 'MEDIUM', 'HIGH', 'ULTRA']).toContain(hw.recommendedPreset);
+  });
+});

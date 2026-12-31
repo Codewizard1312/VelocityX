@@ -21,6 +21,7 @@ import { ACHIEVEMENTS, levelFromXp } from '../progression/catalog';
 import { updateAISkillProfile } from '../machine-learning/aiEngine';
 import { getVehicleById } from '../vehicles/vehicleCatalog';
 import { upgradeCost } from '../utils/format';
+import { GRAPHICS_PRESETS } from '../utils/hardwareOptimizer';
 
 export interface ActiveRaceSetup {
   mode: GameMode;
@@ -63,7 +64,7 @@ interface GameStoreState {
   resetSave: () => Promise<void>;
 }
 
-const PRESET_CONFIGS: Record<GraphicsPreset, Partial<GameSettings['graphics']>> = {
+const PRESET_CONFIGS: Partial<Record<GraphicsPreset, Partial<GameSettings['graphics']>>> = {
   LOW: {
     preset: 'LOW',
     resolutionScale: 0.72,
@@ -271,7 +272,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   applyGraphicsPreset: (preset) => {
     const s = get();
     s.updateSettings({
-      graphics: { ...s.save.settings.graphics, ...PRESET_CONFIGS[preset] },
+      graphics: { ...s.save.settings.graphics, ...GRAPHICS_PRESETS[preset] },
     });
     s.showToast(`Graphics preset set to ${preset}`);
   },

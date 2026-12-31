@@ -367,6 +367,7 @@ export const RaceHUD: React.FC<RaceHUDProps> = ({
         </div>
       )}
 
+      {hud.slipstreaming && (<div style={{ position: 'absolute', top: 76, left: '50%', transform: 'translateX(-50%)', color: '#00f0ff', fontSize: 12, fontWeight: 800, letterSpacing: '0.2em' }}>SLIPSTREAM BOOST</div>)}
       {hud.checkpointFlash > 0.1 && (
         <div
           style={{
@@ -500,7 +501,7 @@ export const RaceHUD: React.FC<RaceHUDProps> = ({
         >
           <div>
             <div style={{ fontSize: 10, color: '#94a3b8' }}>
-              {hud.renderBackend} · {hud.fps} FPS
+              {hud.renderBackend} · {hud.fps} FPS · {hud.activeMeshes}M/{Math.round(hud.activeTriangles / 1000)}kT
             </div>
             <div style={{ width: 74, height: 5, background: 'rgba(255,255,255,0.16)', marginTop: 2 }}>
               <div

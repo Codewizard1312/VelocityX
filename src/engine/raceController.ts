@@ -48,6 +48,7 @@ import {
   type VehicleRig,
 } from '../rendering/vehicleBuilder';
 import { buildTrackEnvironment, type BuiltTrack } from '../rendering/trackBuilder';
+import { Mesh, MeshBuilder, StandardMaterial } from '@babylonjs/core';
 import { PerfMonitor } from '../utils/perfMonitor';
 import { RapierPhysicsAdapter } from '../physics/rapierAdapter';
 
@@ -72,7 +73,7 @@ export interface RaceControllerCallbacks {
   onProgress?: (pct: number, label: string) => void;
 }
 
-const CAMERA_MODES: CameraMode[] = ['chase', 'close', 'hood', 'cockpit', 'bumper', 'replay'];
+const CAMERA_MODES: CameraMode[] = ['chase', 'close', 'far', 'hood', 'bumper', 'cockpit', 'cinematic', 'replay'];
 
 export class RaceController {
   private instance: EngineInstance | null = null;
@@ -136,7 +137,15 @@ export class RaceController {
   private rapier = new RapierPhysicsAdapter();
   private sparkSystem: ParticleSystem | null = null;
   private loadStartMs = performance.now();
+  private skidPool: Mesh[] = [];
+  private skidCursor = 0;
+  private skidTimer = 0;
+  private slipstreaming = false;
+  private adaptiveTimer = 0;
+  private curScale = 1.0;
+  private lastDrawCalls = 0;
   private onResize?: () => void;
+  private onVisChange?: () => void;
 
   getSpline(): TrackSpline { return this.spline; }
   getInputManager(): InputManager { return this.input; }
@@ -209,7 +218,9 @@ export class RaceController {
     callbacks.onProgress?.(60, 'SYNTHESIZING PBR TEXTURES');
     this.textures = createTextureBundle(scene, config.track, isNight);
     callbacks.onProgress?.(74, 'CONSTRUCTING 3D ENVIRONMENT');
-    this.builtTrack = buildTrackEnvironment(scene, config.track, this.spline, this.textures, isNight, config.settings.graphics.preset === 'LOW');
+    this.builtTrack = buildTrackEnvironment(scene, config.track, this.spline, this.textures, isNight, config.settings.graphics.preset === 'LOW' || config.settings.graphics.preset === 'POTATO');
+    this.curScale = config.settings.graphics.resolutionScale;
+    this.initSkidPool(scene);
 
     callbacks.onProgress?.(88, 'PREPARING HYPERCARS & AI PACK');
     const s0 = this.spline.samples[0];
@@ -295,6 +306,32 @@ export class RaceController {
     this.onResize = () => engine.resize();
     window.addEventListener('resize', this.onResize);
   }
+  private initSkidPool(scene: Scene) {
+    if (!this.textures || this.config.settings.graphics.preset === 'POTATO') return;
+    const mat = new StandardMaterial('skid-mat', scene);
+    mat.diffuseTexture = this.textures.skidMark;
+    mat.opacityTexture = this.textures.skidMark;
+    mat.emissiveColor.set(0, 0, 0);
+    mat.disableLighting = true;
+    const count = this.config.settings.graphics.preset === 'LOW' ? 20 : 40;
+    for (let i = 0; i < count; i++) {
+      const q = MeshBuilder.CreatePlane('skid-' + i, { width: 0.34, height: 1.85 }, scene);
+      q.rotation.x = Math.PI * 0.5;
+      q.material = mat;
+      q.isVisible = false;
+      this.skidPool.push(q);
+    }
+  }
+
+  private stampSkid(x: number, y: number, z: number, yaw: number) {
+    if (this.skidPool.length === 0) return;
+    const q = this.skidPool[this.skidCursor];
+    this.skidCursor = (this.skidCursor + 1) % this.skidPool.length;
+    q.position.set(x, y + 0.045, z);
+    q.rotation.set(Math.PI * 0.5, yaw, 0);
+    q.isVisible = true;
+  }
+
   private setupParticles() {
     if (!this.scene || !this.textures || !this.playerRig) return;
     const smoke = new ParticleSystem('tyre-smoke', 240, this.scene);
@@ -407,7 +444,7 @@ export class RaceController {
         this.playerState,
         this.finished ? { throttle: 0.2, brake: 0.4, steer: 0, drift: false, nitroPressed: false, nitroJustPressed: false } : pInput,
         upgradedStats, this.spline, this.config.track.surface, this.activeWeather, FIXED,
-        { unlimitedNitro: this.config.mode === 'freedrive' },
+        { unlimitedNitro: this.config.mode === 'freedrive', preset: this.config.settings.controls.drivingAssists?.preset ?? 'sport', slipstream: this.slipstreaming, tractionControl: this.config.settings.controls.drivingAssists?.tractionControl ?? true, stabilityControl: this.config.settings.controls.drivingAssists?.stabilityControl ?? true },
       );
       if (ev.hitWall) {
         this.audio.playCollision(0.7); this.input.triggerHaptic(55);
@@ -468,6 +505,43 @@ export class RaceController {
       active: !this.paused && !this.finished,
     });
 
+    // Slipstream detection behind opponent within 18m ahead & 3.2m lateral
+    this.slipstreaming = false;
+    if (this.playerState.speedKmh > 140) {
+      const fx = Math.sin(this.playerState.yaw); const fz = Math.cos(this.playerState.yaw);
+      for (const o of this.opponents) {
+        const dx = o.meta.state.x - this.playerState.x; const dz = o.meta.state.z - this.playerState.z;
+        const fwd = dx * fx + dz * fz;
+        const lat = Math.abs(-dx * fz + dz * fx);
+        if (fwd > 4 && fwd < 22 && lat < 3.0) { this.slipstreaming = true; break; }
+      }
+    }
+    // Persistent tyre skid marks when drifting
+    if (this.playerState.isDrifting && !this.playerState.airborne) {
+      this.skidTimer += dt;
+      if (this.skidTimer >= 0.045) {
+        this.skidTimer = 0;
+        const rx = Math.cos(this.playerState.yaw) * 0.85; const rz = -Math.sin(this.playerState.yaw) * 0.85;
+        const bx = -Math.sin(this.playerState.yaw) * 1.45; const bz = -Math.cos(this.playerState.yaw) * 1.45;
+        this.stampSkid(this.playerState.x - rx + bx, this.playerState.y, this.playerState.z - rz + bz, this.playerState.yaw);
+        this.stampSkid(this.playerState.x + rx + bx, this.playerState.y, this.playerState.z + rz + bz, this.playerState.yaw);
+      }
+    }
+    // Adaptive resolution scaling when FPS drops
+    if (this.config.settings.graphics.adaptiveResolution && this.instance) {
+      this.adaptiveTimer += dt;
+      if (this.adaptiveTimer >= 2.2) {
+        this.adaptiveTimer = 0;
+        const fps = this.instance.engine.getFps();
+        if (fps < 26 && this.curScale > 0.55) {
+          this.curScale = Math.max(0.55, this.curScale - 0.1);
+          this.instance.engine.setHardwareScalingLevel(1 / this.curScale);
+        } else if (fps > 52 && this.curScale < this.config.settings.graphics.resolutionScale) {
+          this.curScale = Math.min(this.config.settings.graphics.resolutionScale, this.curScale + 0.05);
+          this.instance.engine.setHardwareScalingLevel(1 / this.curScale);
+        }
+      }
+    }
     if (this.smokeSystem) {
       this.smokeSystem.emitRate =
         this.playerState.isDrifting || (this.playerState.surface === 'sand' && this.playerState.speedKmh > 60)
@@ -704,6 +778,15 @@ export class RaceController {
       desiredPos.set(st.x - fwdX * dist + rightX * driftShift, st.y + 2.45 + (st.airborne ? 0.5 : 0), st.z - fwdZ * dist + rightZ * driftShift);
       desiredTarget.set(st.x + fwdX * 11, st.y + 1.05, st.z + fwdZ * 11);
       targetFov = 0.9 + sr * 0.24 + (st.nitroMode === 'shockwave' ? 0.16 : st.nitroMode !== 'none' ? 0.09 : 0);
+    } else if (this.cameraMode === 'far') {
+      desiredPos.set(st.x - fwdX * 9.8, st.y + 3.4, st.z - fwdZ * 9.8);
+      desiredTarget.set(st.x + fwdX * 14, st.y + 1.0, st.z + fwdZ * 14);
+      targetFov = 0.9 + sr * 0.2;
+    } else if (this.cameraMode === 'cinematic') {
+      const ca = this.totalTimeSec * 0.32;
+      desiredPos.set(st.x - fwdX * 8.2 + Math.sin(ca) * 5.2, st.y + 2.8 + Math.cos(ca * 0.7) * 0.8, st.z - fwdZ * 8.2 + Math.cos(ca) * 4.2);
+      desiredTarget.set(st.x + fwdX * 4, st.y + 0.9, st.z + fwdZ * 4);
+      targetFov = 0.84;
     } else if (this.cameraMode === 'close') {
       desiredPos.set(st.x - fwdX * 5.2, st.y + 1.9, st.z - fwdZ * 5.2);
       desiredTarget.set(st.x + fwdX * 12, st.y + 1.0, st.z + fwdZ * 12);
@@ -776,13 +859,15 @@ export class RaceController {
       speedLinesIntensity: this.config.settings.graphics.reducedMotion ? 0 : Math.max(0, (this.playerState.speedKmh - 230) / 210) + (this.playerState.nitroMode !== 'none' ? 0.35 : 0),
       surface: this.playerState.surface, fps: Math.round(this.instance?.engine.getFps() ?? 60),
       renderBackend: this.backend, cameraMode: this.cameraMode, statusBanner: this.statusBannerTimer > 0 ? this.statusBanner : '',
-      minimapMarkers: markers, playerProgress: this.playerState.progress, damageLevel: this.playerState.damageLevel, ghostDeltaMs: null,
+      minimapMarkers: markers, playerProgress: this.playerState.progress, damageLevel: this.playerState.damageLevel, ghostDeltaMs: null, slipstreaming: this.slipstreaming, inTunnel: Boolean(this.spline.samples[this.playerState.closestIndex]?.tunnel), drivingPreset: this.config.settings.controls.drivingAssists?.preset ?? 'sport', drawCalls: this.lastDrawCalls, activeMeshes: this.scene?.getActiveMeshes().length ?? 0, activeTriangles: Math.round((this.scene?.getActiveIndices() ?? 0) / 3),
     });
   }
 
   dispose() {
     this.disposed = true;
     if (this.onResize) window.removeEventListener('resize', this.onResize);
+    if (this.onVisChange) document.removeEventListener('visibilitychange', this.onVisChange);
+    this.skidPool.forEach((m) => m.dispose()); this.skidPool = [];
     this.input?.detach(); this.audio?.dispose();
     this.smokeSystem?.dispose(); this.sparkSystem?.dispose(); this.rapier.dispose(); this.weatherSystem?.dispose();
     this.playerRig?.dispose(); this.ghostRig?.dispose();

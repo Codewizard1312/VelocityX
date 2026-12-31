@@ -13,7 +13,7 @@ import {
 } from '@babylonjs/core';
 import type { GraphicsSettings, VehicleCustomization, VehicleSpec } from '../types/game';
 import { createGraphicsEngine, type EngineInstance } from './engineFactory';
-import { createCarbonTexture, createPlateTexture, type TextureBundle } from '../rendering/textures';
+import { createCarbonTextures, createPlateTexture, type TextureBundle } from '../rendering/textures';
 import { applyProceduralIBL } from '../rendering/environmentIBL';
 import {
   applyCustomizationToRig,
@@ -51,9 +51,9 @@ export class ShowroomController {
 
     const cam = new ArcRotateCamera(
       'showroom-cam',
-      Math.PI * 0.28,
-      Math.PI * 0.37,
-      interactive ? 7.6 : 7.0,
+      Math.PI * 0.24,
+      Math.PI * 0.39,
+      interactive ? 7.1 : 6.7,
       new Vector3(0.45, 0.72, 0),
       scene,
     );
@@ -108,9 +108,9 @@ export class ShowroomController {
     outerRing.material = rMat2;
 
     // Minimal texture bundle
-    const carbon = createCarbonTexture(scene);
+    const { carbon } = createCarbonTextures(scene);
     const plate = createPlateTexture(scene);
-    this.textures = { carbon, plate };
+    this.textures = { carbon, plate } as Partial<TextureBundle>;
 
     this.setVehicle(spec, customization);
 

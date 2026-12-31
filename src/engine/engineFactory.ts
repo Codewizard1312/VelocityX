@@ -53,7 +53,7 @@ export async function createGraphicsEngine(
     }
   }
 
-  const gl = new Engine(canvas, graphics.preset !== 'LOW', {
+  const gl = new Engine(canvas, graphics.antialiasing && graphics.preset !== 'POTATO' && graphics.preset !== 'LOW', {
     preserveDrawingBuffer: true,
     stencil: false,
     powerPreference: 'high-performance',
@@ -159,7 +159,7 @@ export function applyEnvironmentLighting(
   sun.intensity = sunIntensity;
 
   let shadows: ShadowGenerator | null = null;
-  if (graphics.shadows && graphics.preset !== 'LOW') {
+  if (graphics.shadows && graphics.shadowQuality !== 'off' && graphics.preset !== 'LOW' && graphics.preset !== 'POTATO') {
     const mapSize = graphics.preset === 'ULTRA' ? 2048 : graphics.preset === 'HIGH' ? 1024 : 512;
     shadows = new ShadowGenerator(mapSize, sun);
     shadows.useBlurExponentialShadowMap = graphics.preset !== 'MEDIUM';
@@ -167,9 +167,9 @@ export function applyEnvironmentLighting(
   }
 
   // V2.0: ACES Filmic Tone Mapping + Cinematic Color Grading + Bloom + FXAA
-  if (graphics.preset !== 'LOW') {
+  if (graphics.preset !== 'LOW' && graphics.preset !== 'POTATO') {
     const pipeline = new DefaultRenderingPipeline('vx-pipeline', true, scene, scene.cameras);
-    pipeline.fxaaEnabled = true;
+    pipeline.fxaaEnabled = graphics.antialiasing;
     pipeline.bloomEnabled = graphics.bloom;
     pipeline.bloomThreshold = isNight ? 0.62 : 0.82;
     pipeline.bloomWeight = graphics.preset === 'ULTRA' ? 0.45 : isNight ? 0.36 : 0.24;

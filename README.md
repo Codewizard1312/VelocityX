@@ -1,4 +1,10 @@
-# VelocityX — Ultimate Street Racing
+# VelocityX 3.0 — Ultimate Street Racing
+
+[![Play Live on Vercel](https://img.shields.io/badge/PLAY%20LIVE%20NOW-velocityx--beta.vercel.app-00e5ff?style=for-the-badge&logo=vercel&logoColor=white)](https://velocityx-beta.vercel.app)
+[![GitHub Release](https://img.shields.io/badge/Release-v3.0.0-ff2e93?style=for-the-badge&logo=github)](https://github.com/Codewizard1312/VelocityX/releases/tag/v3.0.0)
+
+### 🎮 Live Game Link: **[https://velocityx-beta.vercel.app](https://velocityx-beta.vercel.app)**
+
 
 > **An original, open-source 3D browser street racing game built with Babylon.js (WebGPU / WebGL 2), React, TypeScript, and Vite.**  
 > **Lead Developer & Creator:** [Ayush Bhushan](https://github.com/Codewizard1312) (B.Tech CSE — AI & ML)

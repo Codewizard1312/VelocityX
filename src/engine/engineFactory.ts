@@ -1,11 +1,9 @@
 import {
   Color3,
   Color4,
-  DefaultRenderingPipeline,
   DirectionalLight,
   Engine,
   HemisphericLight,
-  ImageProcessingConfiguration,
   Scene,
   ShadowGenerator,
   Vector3,
@@ -19,6 +17,11 @@ import type {
   WeatherType,
 } from '../types/game';
 import { applyRealHDRI, buildHdriSkyBox, pickHdriForTrack } from '../rendering/environmentIBL';
+import { createSoftShadowManager } from '../rendering/shadows/contactShadows';
+import {
+  RenderPipeline,
+  resolveColorGradingProfile,
+} from '../rendering/postprocessing/renderPipeline';
 
 export interface EngineInstance {
   engine: Engine | WebGPUEngine;
@@ -73,10 +76,15 @@ export function applyEnvironmentLighting(
   timeOfDay: TimeOfDay,
   weather: WeatherType,
   graphics: GraphicsSettings,
-): { sun: DirectionalLight; hemi: HemisphericLight; shadows: ShadowGenerator | null; isNight: boolean } {
+): {
+  sun: DirectionalLight;
+  hemi: HemisphericLight;
+  shadows: ShadowGenerator | null;
+  pipeline: RenderPipeline | null;
+  isNight: boolean;
+} {
   const isNight = timeOfDay === 'night';
 
-  let skyTop = track.palette.skyTop;
   let skyHex = track.palette.skyHorizon;
   let fogHex = track.palette.fogColor;
   let fogDensity = track.palette.fogDensity;
@@ -87,7 +95,6 @@ export function applyEnvironmentLighting(
   let hemiIntensity = 0.96;
 
   if (timeOfDay === 'sunrise') {
-    skyTop = '#2a3f72';
     skyHex = '#df9a78';
     fogHex = '#d1987e';
     sunDir = new Vector3(-0.7, -0.32, 0.5);
@@ -95,7 +102,6 @@ export function applyEnvironmentLighting(
     sunIntensity = 1.75;
     hemiIntensity = 0.88;
   } else if (timeOfDay === 'sunset') {
-    skyTop = '#1e2c52';
     skyHex = '#e68c5c';
     fogHex = '#c87e62';
     sunDir = new Vector3(0.65, -0.28, -0.6);
@@ -103,7 +109,6 @@ export function applyEnvironmentLighting(
     sunIntensity = 1.85;
     hemiIntensity = 0.82;
   } else if (timeOfDay === 'night') {
-    skyTop = '#040814';
     skyHex = '#101d38';
     fogHex = '#0d1428';
     sunDir = new Vector3(0.3, -0.75, 0.45);
@@ -123,7 +128,7 @@ export function applyEnvironmentLighting(
     fogDensity = Math.max(fogDensity, 0.0034);
   } else if (weather === 'rain' || weather === 'thunderstorm') {
     fogDensity = Math.max(fogDensity, 0.0029);
-    sunIntensity *= 0.8;
+    sunIntensity *= 0.78;
   } else if (weather === 'cloudy') {
     fogDensity = Math.max(fogDensity, 0.0021);
   }
@@ -134,12 +139,10 @@ export function applyEnvironmentLighting(
   scene.fogColor = Color3.FromHexString(fogHex);
   scene.fogDensity = fogDensity;
 
-  // V2.0: Sky dome with atmospheric gradient, sun halo, stars & procedural clouds
-  const hdriTex = applyRealHDRI(scene, pickHdriForTrack(timeOfDay, weather), isNight ? 1.15 : 1.25, 0);
+  // Real Poly Haven CC0 HDRI environment lighting + matching skybox
+  const hdriIntensity = graphics.hdriQuality === 'low' ? 0.9 : isNight ? 1.15 : 1.25;
+  const hdriTex = applyRealHDRI(scene, pickHdriForTrack(timeOfDay, weather), hdriIntensity, 0);
   buildHdriSkyBox(scene, hdriTex, track, timeOfDay, weather);
-
-  // V2.0: Real procedural IBL CubeTexture reflections for metallic clearcoat paint!
-  // HDRI already applied via applyRealHDRI above
 
   const hemi = new HemisphericLight('hemi', new Vector3(0, 1, 0), scene);
   hemi.diffuse = hemiColor;
@@ -152,32 +155,15 @@ export function applyEnvironmentLighting(
   sun.specular = sunColor.scale(1.2);
   sun.intensity = sunIntensity;
 
-  let shadows: ShadowGenerator | null = null;
-  if (graphics.shadows && graphics.shadowQuality !== 'off' && graphics.preset !== 'LOW' && graphics.preset !== 'POTATO') {
-    const mapSize = graphics.preset === 'ULTRA' ? 2048 : graphics.preset === 'HIGH' ? 1024 : 512;
-    shadows = new ShadowGenerator(mapSize, sun);
-    shadows.useBlurExponentialShadowMap = graphics.preset !== 'MEDIUM';
-    shadows.blurKernel = 16;
+  // Weather-responsive soft shadows (PCF / blur exponential + tuned bias)
+  const shadows = createSoftShadowManager(sun, graphics, weather, isNight);
+
+  // Unified RenderPipeline: ACES Filmic, 4 colour grading profiles, Bloom, SSAO2 & Motion Blur
+  let pipeline: RenderPipeline | null = null;
+  if (scene.activeCamera) {
+    const profile = resolveColorGradingProfile(graphics.colorGradingProfile, track, timeOfDay, weather);
+    pipeline = new RenderPipeline(scene, scene.activeCamera, graphics, profile, true);
   }
 
-  // V2.0: ACES Filmic Tone Mapping + Cinematic Color Grading + Bloom + FXAA
-  if (graphics.preset !== 'LOW' && graphics.preset !== 'POTATO') {
-    const pipeline = new DefaultRenderingPipeline('vx-pipeline', true, scene, scene.cameras);
-    pipeline.fxaaEnabled = graphics.antialiasing;
-    pipeline.bloomEnabled = graphics.bloom;
-    pipeline.bloomThreshold = isNight ? 0.62 : 0.82;
-    pipeline.bloomWeight = graphics.preset === 'ULTRA' ? 0.45 : isNight ? 0.36 : 0.24;
-    pipeline.bloomKernel = 56;
-    pipeline.bloomScale = 0.5;
-    pipeline.imageProcessingEnabled = true;
-    pipeline.imageProcessing.toneMappingEnabled = true;
-    pipeline.imageProcessing.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_ACES;
-    pipeline.imageProcessing.contrast = 1.14;
-    pipeline.imageProcessing.exposure = isNight ? 1.18 : 1.05;
-    pipeline.imageProcessing.vignetteEnabled = true;
-    pipeline.imageProcessing.vignetteWeight = 1.5;
-    pipeline.imageProcessing.vignetteColor = new Color4(0.02, 0.04, 0.08, 0);
-  }
-
-  return { sun, hemi, shadows, isNight };
+  return { sun, hemi, shadows, pipeline, isNight };
 }

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import type { HUDTelemetrySnapshot } from '../types/game';
+import type { DevDebugView, HUDTelemetrySnapshot } from '../types/game';
 import { useGameStore } from '../gameplay/useGameStore';
 import { getTrackById } from '../tracks/trackCatalog';
 import { getVehicleById } from '../vehicles/vehicleCatalog';
@@ -28,6 +28,9 @@ export const RaceView: React.FC<RaceViewProps> = ({ isReplay = false }) => {
   const [photoAngle, setPhotoAngle] = useState(0.55);
   const [photoFov, setPhotoFov] = useState(0.9);
   const [hideHud, setHideHud] = useState(false);
+  const [showDiag, setShowDiag] = useState(Boolean(save.settings.graphics.showDevDiagnostics));
+  const [debugView, setDebugView] = useState<DevDebugView>(save.settings.graphics.devDebugView ?? 'final');
+  const [pauseTab, setPauseTab] = useState<'main' | 'graphics'>('main');
 
   const track = getTrackById(isReplay && lastReplayResult ? lastReplayResult.trackId : raceSetup.trackId);
   const vehicle = getVehicleById(isReplay && lastReplayResult ? lastReplayResult.vehicleId : raceSetup.vehicleId);
@@ -235,49 +238,139 @@ export const RaceView: React.FC<RaceViewProps> = ({ isReplay = false }) => {
         </div>
       )}
 
-      {/* Pause Modal */}
+      {/* Developer Graphics Diagnostic Bar */}
+      {loaded && showDiag && hud && !photoMode && (
+        <div
+          className="vx-panel"
+          style={{
+            position: 'fixed',
+            top: 64,
+            right: 14,
+            zIndex: 44,
+            padding: '8px 10px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 6,
+            fontSize: 10,
+            maxWidth: 320,
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: '#00e5ff', fontWeight: 700, letterSpacing: '0.1em' }}>
+            <span>GFX DIAGNOSTICS (F3)</span>
+            <button onClick={() => setShowDiag(false)} style={{ background: 'transparent', border: 'none', color: '#94a3b8', cursor: 'pointer', fontSize: 11 }}>✕</button>
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+            {(['final', 'albedo', 'normal', 'roughness', 'metallic', 'ao', 'wetness', 'depth'] as DevDebugView[]).map((dv) => (
+              <button
+                key={dv}
+                className={`vx-btn ${debugView === dv ? 'vx-btn-primary' : ''}`}
+                style={{ padding: '2px 6px', fontSize: 9 }}
+                onClick={() => { setDebugView(dv); ctrlRef.current?.setDebugView(dv); }}
+              >
+                <span>{dv.toUpperCase()}</span>
+              </button>
+            ))}
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2px 10px', color: '#cbd5e1', fontFamily: 'monospace' }}>
+            <span>FPS: {hud.fps}</span>
+            <span>Frame: {hud.frameTimeMs ?? 0} ms</span>
+            <span>Meshes: {hud.activeMeshes}</span>
+            <span>Tris: {hud.activeTriangles}</span>
+            <span>Wetness: {Math.round((hud.wetness ?? 0) * 100)}%</span>
+            <span>Particles: {hud.particleCount ?? 0}</span>
+          </div>
+        </div>
+      )}
+
+      {/* Professional Cinematic Pause & Resume Menu */}
       {paused && (
         <div
           style={{
             position: 'fixed',
             inset: 0,
             zIndex: 50,
-            background: 'rgba(4, 7, 15, 0.72)',
-            backdropFilter: 'blur(8px)',
+            background: 'rgba(4, 7, 15, 0.76)',
+            backdropFilter: 'blur(10px)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
+            padding: 16,
           }}
         >
-          <div className="vx-panel" style={{ padding: 32, width: 'min(380px, 90vw)', textAlign: 'center', borderTop: '3px solid #00e5ff' }}>
-            <div style={{ fontFamily: 'var(--font-display)', fontSize: 28, fontWeight: 800, letterSpacing: '0.1em' }}>
-              PAUSED
+          <div className="vx-panel" style={{ padding: 28, width: 'min(480px, 94vw)', borderTop: '3px solid #00e5ff' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+              <div style={{ fontFamily: 'var(--font-display)', fontSize: 28, fontWeight: 900, letterSpacing: '0.1em' }}>
+                PAUSED
+              </div>
+              <div style={{ fontSize: 11, color: '#00e5ff', letterSpacing: '0.14em' }}>
+                {track.name.toUpperCase()}
+              </div>
             </div>
-            <div style={{ fontSize: 13, color: '#94a3b8', marginTop: 4 }}>
-              {track.name} · {vehicle.name}
+
+            <div style={{ marginTop: 12, padding: '10px 12px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8, textAlign: 'center' }}>
+              <div><div style={{ fontSize: 10, color: '#94a3b8' }}>SPEED</div><div style={{ fontSize: 16, fontWeight: 800 }}>{hud?.speedKmh ?? 0}</div></div>
+              <div><div style={{ fontSize: 10, color: '#94a3b8' }}>POS</div><div style={{ fontSize: 16, fontWeight: 800 }}>{hud?.position ?? 1}/{hud?.totalRacers ?? 1}</div></div>
+              <div><div style={{ fontSize: 10, color: '#94a3b8' }}>LAP</div><div style={{ fontSize: 16, fontWeight: 800 }}>{hud?.lap ?? 1}/{hud?.totalLaps ?? 2}</div></div>
+              <div><div style={{ fontSize: 10, color: '#94a3b8' }}>WET</div><div style={{ fontSize: 16, fontWeight: 800, color: '#38bdf8' }}>{Math.round((hud?.wetness ?? 0) * 100)}%</div></div>
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 22 }}>
-              <button
-                className="vx-btn vx-btn-primary"
-                onClick={() => {
-                  ctrlRef.current?.setPaused(false);
-                  setPaused(false);
-                }}
-              >
-                <span>Resume Race</span>
-              </button>
-              <button className="vx-btn" onClick={handleRestart}>
-                <span>Restart Race</span>
-              </button>
-              <button className="vx-btn" onClick={() => ctrlRef.current?.cycleCamera()}><span>Switch Camera</span></button>
-              <button className="vx-btn" onClick={() => { setPhotoMode(true); setPaused(false); ctrlRef.current?.setPaused(true); ctrlRef.current?.setPhotoMode(true, photoAngle, photoFov); }}><span>Photo Mode</span></button>
-              <button
-                className="vx-btn vx-btn-danger"
-                onClick={() => setScreen('menu')}
-              >
-                <span>Exit to Menu</span>
-              </button>
+            <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 8 }}>
+              {vehicle.name} · {(ctrlRef.current?.getLiveSnapshot().weather ?? track.defaultWeather).toUpperCase()} · {((hud?.raceTimeMs ?? 0) / 1000).toFixed(1)}s
             </div>
+
+            <div style={{ display: 'flex', gap: 6, marginTop: 16 }}>
+              <button className={`vx-btn ${pauseTab === 'main' ? 'vx-btn-primary' : ''}`} style={{ flex: 1, padding: '6px 10px', fontSize: 11 }} onClick={() => setPauseTab('main')}><span>RACE MENU</span></button>
+              <button className={`vx-btn ${pauseTab === 'graphics' ? 'vx-btn-primary' : ''}`} style={{ flex: 1, padding: '6px 10px', fontSize: 11 }} onClick={() => setPauseTab('graphics')}><span>GFX & DEBUG</span></button>
+            </div>
+
+            {pauseTab === 'main' ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 9, marginTop: 16 }}>
+                <button
+                  className="vx-btn vx-btn-primary"
+                  onClick={() => {
+                    setPaused(false);
+                    ctrlRef.current?.resumeWithCountdown();
+                  }}
+                >
+                  <span>Resume Race (3-2-1)</span>
+                </button>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                  <button className="vx-btn" onClick={handleRestart}><span>Restart Race</span></button>
+                  <button className="vx-btn" onClick={() => ctrlRef.current?.cycleCamera()}><span>Switch Camera</span></button>
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                  <button className="vx-btn" onClick={() => { setPhotoMode(true); setPaused(false); ctrlRef.current?.setPaused(true); ctrlRef.current?.setPhotoMode(true, photoAngle, photoFov); }}><span>Photo Mode</span></button>
+                  <button className="vx-btn" onClick={() => setScreen('garage')}><span>Garage Preview</span></button>
+                </div>
+                <button className="vx-btn vx-btn-danger" onClick={() => setScreen('menu')}>
+                  <span>Quit to Main Menu</span>
+                </button>
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 16 }}>
+                <div style={{ fontSize: 11, color: '#00e5ff', fontWeight: 700, letterSpacing: '0.1em' }}>DEBUG RENDER VIEW</div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
+                  {(['final', 'albedo', 'normal', 'roughness', 'metallic', 'ao', 'wetness', 'depth'] as DevDebugView[]).map((dv) => (
+                    <button
+                      key={dv}
+                      className={`vx-btn ${debugView === dv ? 'vx-btn-primary' : ''}`}
+                      style={{ padding: '4px 8px', fontSize: 10 }}
+                      onClick={() => { setDebugView(dv); ctrlRef.current?.setDebugView(dv); }}
+                    >
+                      <span>{dv.toUpperCase()}</span>
+                    </button>
+                  ))}
+                </div>
+                <label style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
+                  <span>Show Live Diagnostics Bar (F3)</span>
+                  <input type="checkbox" checked={showDiag} onChange={(e) => setShowDiag(e.target.checked)} />
+                </label>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <button className="vx-btn" style={{ flex: 1, fontSize: 11 }} onClick={() => ctrlRef.current?.setWeather('rain')}><span>Test Rain</span></button>
+                  <button className="vx-btn" style={{ flex: 1, fontSize: 11 }} onClick={() => ctrlRef.current?.setWeather('clear')}><span>Clear Dry</span></button>
+                </div>
+                <button className="vx-btn" style={{ fontSize: 11 }} onClick={() => setScreen('settings')}><span>Open Full Settings</span></button>
+              </div>
+            )}
           </div>
         </div>
       )}

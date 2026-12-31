@@ -5,7 +5,7 @@ import { ACHIEVEMENTS, CAREER_EVENTS } from '../progression/catalog';
 import { TRACK_CATALOG } from '../tracks/trackCatalog';
 import { exportSaveJson } from '../storage/saveManager';
 import { formatCredits, formatTimeMs } from '../utils/format';
-import type { DrivingPreset, GraphicsPreset, HudTheme, KeyBindings } from '../types/game';
+import type { DrivingPreset, GraphicsPreset, ColorGradingProfile, DevDebugView, HudTheme, KeyBindings, MotionBlurQuality, QualityTier } from '../types/game';
 import { detectHardwareProfile } from '../utils/hardwareOptimizer';
 
 const ScreenShell: React.FC<{ title: string; subtitle: string; onBack: () => void; children: React.ReactNode }> = ({
@@ -240,6 +240,43 @@ export const SettingsScreen: React.FC = () => {
             <span>Reduced Motion</span>
             <input type="checkbox" checked={graphics.reducedMotion} onChange={(e) => updateSettings({ graphics: { ...graphics, reducedMotion: e.target.checked } })} />
           </label>
+          <div style={{ color: '#00e5ff', fontFamily: 'var(--font-hud)', fontSize: 12, marginTop: 4 }}>PHOTOREALISTIC ENGINE (V6)</div>
+          <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12 }}>
+            <span>Colour Grading</span>
+            <select value={graphics.colorGradingProfile ?? 'auto'} onChange={(e) => updateSettings({ graphics: { ...graphics, colorGradingProfile: e.target.value as ColorGradingProfile } })} style={{ background: '#0c1220', border: '1px solid #334155', padding: '3px 6px', fontSize: 11 }}>
+              <option value="auto">Auto</option><option value="studio">Studio</option><option value="neon">Neon Heights</option><option value="alpine">Alpine Storm</option><option value="sunset">Sunset</option>
+            </select>
+          </label>
+          <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12 }}>
+            <span>Motion Blur</span>
+            <select value={graphics.motionBlurQuality ?? 'medium'} onChange={(e) => updateSettings({ graphics: { ...graphics, motionBlurQuality: e.target.value as MotionBlurQuality } })} style={{ background: '#0c1220', border: '1px solid #334155', padding: '3px 6px', fontSize: 11 }}>
+              <option value="off">Off</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option>
+            </select>
+          </label>
+          <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12 }}>
+            <span>Ambient Occlusion</span>
+            <select value={graphics.ambientOcclusion ?? 'medium'} onChange={(e) => updateSettings({ graphics: { ...graphics, ambientOcclusion: e.target.value as QualityTier } })} style={{ background: '#0c1220', border: '1px solid #334155', padding: '3px 6px', fontSize: 11 }}>
+              <option value="off">Off</option><option value="low">Baked</option><option value="medium">Contact</option><option value="high">SSAO2 High</option><option value="ultra">SSAO2 Ultra</option>
+            </select>
+          </label>
+          <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12 }}>
+            <span>Volumetric Light</span>
+            <select value={graphics.volumetricLighting ?? 'medium'} onChange={(e) => updateSettings({ graphics: { ...graphics, volumetricLighting: e.target.value as QualityTier } })} style={{ background: '#0c1220', border: '1px solid #334155', padding: '3px 6px', fontSize: 11 }}>
+              <option value="off">Off</option><option value="low">Fog Only</option><option value="medium">Cones</option><option value="high">High</option><option value="ultra">Ultra</option>
+            </select>
+          </label>
+          <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12 }}>
+            <span>Debug View (F3)</span>
+            <select value={graphics.devDebugView ?? 'final'} onChange={(e) => updateSettings({ graphics: { ...graphics, devDebugView: e.target.value as DevDebugView } })} style={{ background: '#0c1220', border: '1px solid #334155', padding: '3px 6px', fontSize: 11 }}>
+              <option value="final">Final</option><option value="albedo">Albedo</option><option value="normal">Normal</option><option value="roughness">Roughness</option><option value="metallic">Metallic</option><option value="ao">AO</option><option value="wetness">Wetness</option><option value="depth">Depth</option>
+            </select>
+          </label>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, fontSize: 11 }}>
+            <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="checkbox" checked={graphics.proceduralNoise !== false} onChange={(e) => updateSettings({ graphics: { ...graphics, proceduralNoise: e.target.checked } })} /><span>Proc. Noise</span></label>
+            <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="checkbox" checked={graphics.subsurfaceScattering !== false} onChange={(e) => updateSettings({ graphics: { ...graphics, subsurfaceScattering: e.target.checked } })} /><span>Subsurface</span></label>
+            <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="checkbox" checked={graphics.adaptiveResolution} onChange={(e) => updateSettings({ graphics: { ...graphics, adaptiveResolution: e.target.checked } })} /><span>Adaptive Res</span></label>
+            <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="checkbox" checked={Boolean(graphics.showDevDiagnostics)} onChange={(e) => updateSettings({ graphics: { ...graphics, showDevDiagnostics: e.target.checked } })} /><span>Dev HUD</span></label>
+          </div>
           <div style={{ color: '#00e5ff', fontFamily: 'var(--font-hud)', fontSize: 13, marginTop: 6 }}>AUDIO</div>
           <label style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
             <span>Master Volume ({Math.round(audio.masterVolume * 100)}%)</span>

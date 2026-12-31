@@ -4,9 +4,7 @@ import {
   Color4,
   DirectionalLight,
   HemisphericLight,
-  ImageProcessingConfiguration,
   MeshBuilder,
-  MirrorTexture,
   PBRMaterial,
   Plane,
   PointLight,
@@ -14,12 +12,14 @@ import {
   StandardMaterial,
   Texture,
   Vector3,
-  DefaultRenderingPipeline,
 } from '@babylonjs/core';
 import type { GraphicsSettings, VehicleCustomization, VehicleSpec } from '../types/game';
 import { createGraphicsEngine, type EngineInstance } from './engineFactory';
 import { createCarbonTextures, createPlateTexture, type TextureBundle } from '../rendering/textures';
 import { applyRealHDRI } from '../rendering/environmentIBL';
+import { PlanarReflectionSystem } from '../rendering/reflections/planarReflections';
+import { buildShowroomVolumetricShafts } from '../rendering/lighting/volumetricLighting';
+import { RenderPipeline } from '../rendering/postprocessing/renderPipeline';
 import { loadRealGlbVehicleRig, hasRealGlbForVehicle } from '../rendering/vehicleAssetLoader';
 import {
   applyCustomizationToRig,
@@ -35,7 +35,8 @@ export class ShowroomController {
   private scene: Scene | null = null;
   private camera: ArcRotateCamera | null = null;
   private rig: VehicleRig | null = null;
-  private mirror: MirrorTexture | null = null;
+  private planar: PlanarReflectionSystem | null = null;
+  private pipeline: RenderPipeline | null = null;
   private textures: Partial<TextureBundle> = {};
   private disposed = false;
   private autoSpin = true;
@@ -62,18 +63,7 @@ export class ShowroomController {
     // REAL Poly Haven CC0 studio HDRI (studio_small_09_1k.hdr) for authentic softbox car reflections!
     applyRealHDRI(scene, 'studio', 1.35, 0.4);
 
-    // Subtle filmic ACES tone mapping + gentle bloom for overhead softboxes & taillights
-    const pipeline = new DefaultRenderingPipeline('sh-pipe', true, scene, scene.cameras);
-    pipeline.fxaaEnabled = true;
-    pipeline.bloomEnabled = true;
-    pipeline.bloomThreshold = 0.88;
-    pipeline.bloomWeight = 0.28;
-    pipeline.bloomKernel = 32;
-    pipeline.imageProcessingEnabled = true;
-    pipeline.imageProcessing.toneMappingEnabled = true;
-    pipeline.imageProcessing.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_ACES;
-    pipeline.imageProcessing.contrast = 1.12;
-    pipeline.imageProcessing.exposure = 1.12;
+    // Unified RenderPipeline (ACES filmic + Automotive Studio colour grading profile)
 
     const cam = new ArcRotateCamera(
       'showroom-cam',
@@ -95,6 +85,10 @@ export class ShowroomController {
     }
     this.camera = cam;
     scene.activeCamera = cam;
+    this.pipeline = new RenderPipeline(scene, cam, { ...graphics, preset: 'HIGH' }, 'studio', false);
+    if (graphics.volumetricLighting !== 'off') {
+      buildShowroomVolumetricShafts(scene);
+    }
 
     // === AUTOMOTIVE STUDIO LIGHTING ===
     const hemi = new HemisphericLight('sh-hemi', new Vector3(0, 1, 0), scene);
@@ -183,15 +177,14 @@ export class ShowroomController {
     fMat.metallic = 0.45;
     fMat.environmentIntensity = 1.1;
 
-    // Planar MirrorTexture reflecting the actual supercar & overhead softboxes!
-    const mirror = new MirrorTexture('sh-mirror', 512, scene, true);
-    mirror.mirrorPlane = new Plane(0, -1, 0, 0);
-    mirror.adaptiveBlurKernel = 18;
-    mirror.renderList = [...softboxMeshes, ring];
-    fMat.reflectionTexture = mirror;
-    fMat.reflectionTexture.level = 0.36;
+    // Shared reduced-resolution PlanarReflectionSystem reflecting actual car & overhead softboxes
+    const planar = new PlanarReflectionSystem(scene, 'sh-mirror', new Plane(0, -1, 0, 0), graphics.reflectionQuality ?? 'high', 0.36, 18);
+    if (planar.mirror) {
+      planar.setRenderList([...softboxMeshes, ring]);
+      fMat.reflectionTexture = planar.mirror;
+    }
     floor.material = fMat;
-    this.mirror = mirror;
+    this.planar = planar;
 
     // Minimal procedural textures for fallback cars
     const { carbon } = createCarbonTextures(scene);
@@ -279,12 +272,12 @@ export class ShowroomController {
       );
     }
 
-    if (this.rig && this.mirror) {
+    if (this.rig && this.planar?.mirror) {
       const carMeshes = this.rig.root.getChildMeshes(false);
-      this.mirror.renderList = [
+      this.planar.setRenderList([
         ...(this.scene.meshes.filter((m) => m.name.startsWith('sh-sb-') || m.name === 'sh-ring')),
         ...carMeshes,
-      ];
+      ]);
     }
   }
 
@@ -301,11 +294,13 @@ export class ShowroomController {
     this.disposed = true;
     if (this.onResize) window.removeEventListener('resize', this.onResize);
     this.rig?.dispose();
-    this.mirror?.dispose();
+    this.pipeline?.dispose();
+    this.planar?.dispose();
     this.scene?.dispose();
     this.instance?.dispose();
     this.rig = null;
-    this.mirror = null;
+    this.pipeline = null;
+    this.planar = null;
     this.scene = null;
     this.instance = null;
   }

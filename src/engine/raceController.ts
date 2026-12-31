@@ -53,6 +53,14 @@ import { loadRealGlbVehicleRig, hasRealGlbForVehicle } from '../rendering/vehicl
 import { Mesh, MeshBuilder, StandardMaterial } from '@babylonjs/core';
 import { PerfMonitor } from '../utils/perfMonitor';
 import { RapierPhysicsAdapter } from '../physics/rapierAdapter';
+import type { DevDebugView } from '../types/game';
+import type { ShadowGenerator } from '@babylonjs/core';
+import { RenderPipeline } from '../rendering/postprocessing/renderPipeline';
+import { WetnessController, WaterSplashSystem } from '../rendering/weather/wetnessAndPuddles';
+import { attachVehicleHeadlightCones, applyFogController, type VolumetricSystem } from '../rendering/lighting/volumetricLighting';
+import { buildWeatherParticleSystem, buildExhaustParticleSystem } from '../rendering/particles/raceParticles';
+import { updateShadowWeatherResponse } from '../rendering/shadows/contactShadows';
+import { GraphicsDebugInspector } from '../rendering/optimization/debugInspector';
 
 export interface RaceLaunchConfig {
   mode: GameMode;
@@ -152,6 +160,17 @@ export class RaceController {
   private photoFov = 0.9;
   private onResize?: () => void;
   private onVisChange?: () => void;
+  private onKeyDebug?: (e: KeyboardEvent) => void;
+  private pipeline: RenderPipeline | null = null;
+  private shadows: ShadowGenerator | null = null;
+  private wetnessCtrl: WetnessController | null = null;
+  private splashSystem: WaterSplashSystem | null = null;
+  private exhaustSystem: ParticleSystem | null = null;
+  private headlightVol: VolumetricSystem | null = null;
+  private debugInspector: GraphicsDebugInspector | null = null;
+  private resumeCountdownTimer = 0;
+  private lastFrameMs = 16.7;
+  private isNightScene = false;
 
   getSpline(): TrackSpline { return this.spline; }
   getInputManager(): InputManager { return this.input; }
@@ -186,8 +205,32 @@ export class RaceController {
     this.headlightsOn = !this.headlightsOn;
     this.showBanner(this.headlightsOn ? 'HEADLIGHTS ON' : 'HEADLIGHTS OFF', 1.1);
   }
+  setDebugView(view: DevDebugView) {
+    this.debugInspector?.setView(view, this.wetnessCtrl?.wetness ?? 0);
+  }
+  getDebugView(): DevDebugView {
+    return this.debugInspector?.getView() ?? 'final';
+  }
+  resumeWithCountdown() {
+    this.paused = false;
+    this.resumeCountdownTimer = 2.6;
+    this.lastCountdownInt = 3;
+    this.callbacks.onPauseToggle(false);
+  }
+  getLiveSnapshot() {
+    return {
+      speedKmh: Math.round(this.playerState?.speedKmh ?? 0),
+      lap: this.playerLap,
+      totalLaps: this.totalLaps,
+      weather: this.activeWeather,
+      raceTimeMs: Math.round(this.raceTimeMs),
+      wetness: this.wetnessCtrl?.wetness ?? 0,
+      debugView: this.getDebugView(),
+    };
+  }
   setWeather(weather: WeatherType) {
     this.activeWeather = weather;
+    this.wetnessCtrl?.setWeather(weather, this.config.settings.graphics.weatherIntensity);
     this.rebuildWeatherParticles();
   }
   private showBanner(text: string, sec = 1.6) {
@@ -222,7 +265,12 @@ export class RaceController {
     callbacks.onProgress?.(30, 'BUILDING TRACK SPLINE');
     this.spline = buildTrackSpline(config.track, 24);
     callbacks.onProgress?.(46, 'CONFIGURING LIGHTING & ATMOSPHERE');
-    const { isNight } = applyEnvironmentLighting(scene, config.track, this.activeTime, this.activeWeather, config.settings.graphics);
+    const envOut = applyEnvironmentLighting(scene, config.track, this.activeTime, this.activeWeather, config.settings.graphics);
+    const isNight = envOut.isNight;
+    this.isNightScene = isNight;
+    this.shadows = envOut.shadows;
+    this.pipeline = envOut.pipeline;
+    this.debugInspector = new GraphicsDebugInspector(scene);
     callbacks.onProgress?.(60, 'SYNTHESIZING PBR TEXTURES');
     this.textures = createTextureBundle(scene, config.track, isNight);
     callbacks.onProgress?.(74, 'CONSTRUCTING 3D ENVIRONMENT');
@@ -236,7 +284,7 @@ export class RaceController {
     const startYaw = Math.atan2(s0.tx, s0.tz);
 
     const realGlb = hasRealGlbForVehicle(config.vehicle.id)
-      ? await loadRealGlbVehicleRig(scene, config.vehicle, config.customization, 'player-glb', false)
+      ? await loadRealGlbVehicleRig(scene, config.vehicle, config.customization, 'player-glb', false, { enableFlakeNoise: config.settings.graphics.proceduralNoise !== false, enableSubsurface: config.settings.graphics.subsurfaceScattering !== false })
       : null;
     this.playerRig = realGlb ?? buildVehicleRig(scene, config.vehicle, config.customization, this.textures, 'player', false);
     this.playerState = createVehicleState(s0.x + s0.rx * 2.8, s0.y + 0.05, s0.z + s0.rz * 2.8, startYaw, config.track.surface, 0);
@@ -283,6 +331,17 @@ export class RaceController {
       });
     }
 
+    const initWet = this.activeWeather === 'thunderstorm' ? 0.9 : this.activeWeather === 'rain' ? 0.72 : config.track.surface === 'wet' ? 0.65 : 0;
+    this.wetnessCtrl = new WetnessController(initWet, this.builtTrack?.roadMat ?? null, this.builtTrack?.puddleMat ?? null);
+    this.wetnessCtrl.setWeather(this.activeWeather, config.settings.graphics.weatherIntensity);
+    if (this.playerRig) {
+      this.headlightVol = attachVehicleHeadlightCones(scene, this.playerRig.root, config.settings.graphics.volumetricLighting ?? 'medium');
+      if (this.shadows) {
+        for (const m of this.playerRig.root.getChildMeshes(false)) {
+          this.shadows.addShadowCaster(m);
+        }
+      }
+    }
     if (config.settings.graphics.particles) {
       this.setupParticles();
       this.rebuildWeatherParticles();
@@ -306,6 +365,7 @@ export class RaceController {
     this.audio.unlock();
     this.rapier.init(this.spline).then((st) => { if (st.active) { this.rapier.registerVehicle('player', this.playerState); this.opponents.forEach((o) => this.rapier.registerVehicle(o.meta.id, o.meta.state)); } }).catch(() => undefined);
     this.perfMonitor.setAssetLoadMs(performance.now() - this.loadStartMs);
+    (window as any).__vxRaceCtrl = this;
     callbacks.onProgress?.(100, 'READY');
 
     const engine = this.instance.engine;
@@ -315,6 +375,18 @@ export class RaceController {
       this.tick(dt);
       this.scene.render();
     });
+    if (config.settings.graphics.devDebugView && config.settings.graphics.devDebugView !== 'final') {
+      this.debugInspector?.setView(config.settings.graphics.devDebugView, this.wetnessCtrl?.wetness ?? 0);
+    }
+    this.onKeyDebug = (e: KeyboardEvent) => {
+      if (e.code === 'F3') {
+        e.preventDefault();
+        const order: DevDebugView[] = ['final', 'albedo', 'normal', 'roughness', 'metallic', 'ao', 'wetness', 'depth'];
+        const cur = this.getDebugView();
+        this.setDebugView(order[(order.indexOf(cur) + 1) % order.length]);
+      }
+    };
+    window.addEventListener('keydown', this.onKeyDebug);
     this.onResize = () => engine.resize();
     window.addEventListener('resize', this.onResize);
   }
@@ -371,51 +443,27 @@ export class RaceController {
     sparks.minSize = 0.08; sparks.maxSize = 0.22; sparks.minLifeTime = 0.12; sparks.maxLifeTime = 0.28;
     sparks.emitRate = 0; sparks.gravity = new Vector3(0, -14, 0); sparks.start();
     this.sparkSystem = sparks;
+    this.splashSystem = new WaterSplashSystem(this.scene, this.textures.particleSoft, this.config.settings.graphics.waterSplashQuality ?? 'high');
+    this.exhaustSystem = buildExhaustParticleSystem(this.scene, this.textures.particleSoft, this.playerRig.root.position, this.config.settings.graphics.particleQuality);
   }
 
   private rebuildWeatherParticles() {
     this.weatherSystem?.dispose();
     this.weatherSystem = null;
     if (!this.scene || !this.textures || !this.config.settings.graphics.particles) return;
-    const w = this.activeWeather;
-    if (w !== 'rain' && w !== 'thunderstorm' && w !== 'snow' && w !== 'dust') return;
-    const intensity = this.config.settings.graphics.weatherIntensity;
-    if (intensity < 0.05) return;
-
-    const ps = new ParticleSystem('weather-ps', Math.round(450 * intensity), this.scene);
-    ps.particleTexture = this.textures.particleSoft;
-    ps.emitter = new Vector3(this.playerState.x, this.playerState.y + 18, this.playerState.z);
-    ps.minEmitBox = new Vector3(-32, 0, -20);
-    ps.maxEmitBox = new Vector3(32, 8, 52);
-
-    if (w === 'rain' || w === 'thunderstorm') {
-      ps.color1 = new Color4(0.75, 0.88, 1, 0.48);
-      ps.color2 = new Color4(0.65, 0.82, 1, 0.25);
-      ps.minSize = 0.14; ps.maxSize = 0.28;
-      ps.minLifeTime = 0.4; ps.maxLifeTime = 0.7;
-      ps.direction1 = new Vector3(-2, -32, -8); ps.direction2 = new Vector3(2, -40, -14);
-      ps.emitRate = Math.round(320 * intensity);
-    } else if (w === 'snow') {
-      ps.color1 = new Color4(1, 1, 1, 0.85);
-      ps.color2 = new Color4(0.85, 0.92, 1, 0.55);
-      ps.minSize = 0.2; ps.maxSize = 0.42;
-      ps.minLifeTime = 1.6; ps.maxLifeTime = 2.8;
-      ps.direction1 = new Vector3(-3, -6, -4); ps.direction2 = new Vector3(3, -10, 4);
-      ps.emitRate = Math.round(180 * intensity);
-    } else {
-      ps.color1 = new Color4(0.88, 0.68, 0.42, 0.28);
-      ps.color2 = new Color4(0.78, 0.58, 0.36, 0.14);
-      ps.minSize = 0.8; ps.maxSize = 2.1;
-      ps.minLifeTime = 1.2; ps.maxLifeTime = 2.2;
-      ps.direction1 = new Vector3(-14, -1, -6); ps.direction2 = new Vector3(-8, 2, 4);
-      ps.emitRate = Math.round(110 * intensity);
-    }
-    ps.start();
-    this.weatherSystem = ps;
+    this.weatherSystem = buildWeatherParticleSystem(
+      this.scene,
+      this.textures.particleSoft,
+      this.activeWeather,
+      this.config.settings.graphics.weatherIntensity,
+      this.config.settings.graphics.rainQuality ?? this.config.settings.graphics.particleQuality,
+      new Vector3(this.playerState.x, this.playerState.y + 18, this.playerState.z),
+    );
   }
 
   private tick(dt: number) {
     this.totalTimeSec += dt;
+    this.lastFrameMs = dt * 1000;
     if (this.builtTrack?.helicopter) {
       const h = this.builtTrack.helicopter;
       h.rotor.rotation.y += dt * 24;
@@ -429,6 +477,18 @@ export class RaceController {
     this.checkpointFlash = Math.max(0, this.checkpointFlash - dt * 2.5);
     this.camShake = Math.max(0, this.camShake - dt * 2.8);
 
+    if (this.resumeCountdownTimer > 0) {
+      this.resumeCountdownTimer -= dt;
+      const curInt = Math.ceil(this.resumeCountdownTimer);
+      if (curInt < this.lastCountdownInt && curInt >= 0) {
+        this.lastCountdownInt = curInt;
+        this.audio.playCountdown(curInt === 0);
+      }
+      this.syncVisuals(false);
+      this.updateCamera(dt, false);
+      this.pushHud(dt);
+      return;
+    }
     if (this.countdownTimer > 0) {
       this.countdownTimer -= dt;
       const curInt = Math.ceil(this.countdownTimer);
@@ -554,12 +614,46 @@ export class RaceController {
         }
       }
     }
+    const inTunnel = Boolean(this.spline.samples[this.playerState.closestIndex]?.tunnel);
+    this.wetnessCtrl?.update(dt);
+    const wetVal = this.wetnessCtrl?.wetness ?? 0;
+    this.splashSystem?.update(
+      this.playerState.x,
+      this.playerState.y,
+      this.playerState.z,
+      this.playerState.yaw,
+      this.playerState.speedKmh,
+      wetVal,
+      this.playerState.driftAngleDeg,
+      this.playerState.wheelAngle,
+      inTunnel,
+    );
+    this.headlightVol?.updateHeadlights(
+      this.headlightsOn,
+      wetVal,
+      this.activeWeather === 'fog' ? 0.85 : this.activeWeather === 'rain' || this.activeWeather === 'thunderstorm' ? 0.55 : 0.08,
+    );
+    if (this.exhaustSystem) {
+      this.exhaustSystem.emitRate = this.playerState.nitroMode === 'shockwave' ? 95 : this.playerState.nitroMode !== 'none' ? 52 : this.playerState.speedKmh > 190 ? 12 : 0;
+    }
+    if (this.scene) {
+      applyFogController(this.scene, this.config.track, this.activeWeather, this.isNightScene, inTunnel, wetVal);
+      updateShadowWeatherResponse(this.shadows, this.activeWeather, wetVal, this.scene);
+    }
+    this.pipeline?.updateSpeedBlur(
+      this.playerState.speedKmh,
+      this.playerState.nitroMode !== 'none',
+      this.config.settings.graphics.motionBlurQuality ?? (this.config.settings.graphics.motionBlur ? 'medium' : 'off'),
+      this.config.settings.graphics.reducedMotion,
+    );
     if (this.smokeSystem) {
       this.smokeSystem.emitRate =
         this.playerState.isDrifting || (this.playerState.surface === 'sand' && this.playerState.speedKmh > 60)
           ? 120 : this.playerState.nitroMode !== 'none' ? 35 : 0;
     }
     if (this.weatherSystem) {
+      const targetRain = inTunnel ? 0 : Math.round((this.activeWeather === 'thunderstorm' ? 460 : this.activeWeather === 'rain' ? 320 : this.activeWeather === 'snow' ? 190 : 120) * this.config.settings.graphics.weatherIntensity);
+      this.weatherSystem.emitRate = targetRain;
       this.weatherSystem.emitter = new Vector3(
         this.playerState.x + Math.sin(this.playerState.yaw) * 16,
         this.playerState.y + 18,
@@ -851,7 +945,8 @@ export class RaceController {
       })),
       { id: 'player', x: this.playerState.x, z: this.playerState.z, yaw: this.playerState.yaw, kind: 'player', color: '#ffffff' },
     ];
-    const cdInt = Math.ceil(this.countdownTimer);
+    const activeCd = Math.max(this.countdownTimer, this.resumeCountdownTimer);
+    const cdInt = Math.ceil(activeCd);
     this.callbacks.onHudUpdate({
       speedKmh: Math.round(this.playerState.speedKmh), rpm: Math.round(this.playerState.rpm), maxRpm: this.playerState.maxRpm,
       gear: this.playerState.gear, nitro: this.playerState.nitro, nitroMode: this.playerState.nitroMode,
@@ -859,7 +954,7 @@ export class RaceController {
       position: playerPos, totalRacers: standings.length, lap: this.playerLap, totalLaps: this.totalLaps,
       distancePercent: Math.round(totalProg * 100), raceTimeMs: this.isReplay ? this.replayPlaybackMs : this.raceTimeMs,
       bestLapMs: this.bestLapMs, currentLapMs: this.raceTimeMs - this.playerLapStartMs,
-      countdown: this.countdownTimer > 0 ? cdInt : 0, countdownLabel: this.countdownTimer > 0 ? (cdInt > 0 ? String(cdInt) : 'GO!') : '',
+      countdown: activeCd > 0 ? cdInt : 0, countdownLabel: activeCd > 0 ? (cdInt > 0 ? String(cdInt) : 'GO!') : '',
       driftMeters: Math.round(this.playerState.driftMetersCurrent), totalDriftMeters: Math.round(this.playerState.totalDriftMeters),
       driftScore: Math.round(this.playerState.driftScore), driftCombo: Math.floor(this.playerState.driftCombo),
       isDrifting: this.playerState.isDrifting, wrongWay: this.playerState.wrongWay, finished: this.finished,
@@ -871,7 +966,7 @@ export class RaceController {
       speedLinesIntensity: this.config.settings.graphics.reducedMotion ? 0 : Math.max(0, (this.playerState.speedKmh - 230) / 210) + (this.playerState.nitroMode !== 'none' ? 0.35 : 0),
       surface: this.playerState.surface, fps: Math.round(this.instance?.engine.getFps() ?? 60),
       renderBackend: this.backend, cameraMode: this.cameraMode, statusBanner: this.statusBannerTimer > 0 ? this.statusBanner : '',
-      minimapMarkers: markers, playerProgress: this.playerState.progress, damageLevel: this.playerState.damageLevel, ghostDeltaMs: null, slipstreaming: this.slipstreaming, inTunnel: Boolean(this.spline.samples[this.playerState.closestIndex]?.tunnel), drivingPreset: this.config.settings.controls.drivingAssists?.preset ?? 'sport', drawCalls: this.lastDrawCalls, activeMeshes: this.scene?.getActiveMeshes().length ?? 0, activeTriangles: Math.round((this.scene?.getActiveIndices() ?? 0) / 3),
+      minimapMarkers: markers, playerProgress: this.playerState.progress, damageLevel: this.playerState.damageLevel, ghostDeltaMs: null, slipstreaming: this.slipstreaming, inTunnel: Boolean(this.spline.samples[this.playerState.closestIndex]?.tunnel), drivingPreset: this.config.settings.controls.drivingAssists?.preset ?? 'sport', drawCalls: this.lastDrawCalls, activeMeshes: this.scene?.getActiveMeshes().length ?? 0, activeTriangles: Math.round((this.scene?.getActiveIndices() ?? 0) / 3), wetness: Number((this.wetnessCtrl?.wetness ?? 0).toFixed(2)), particleCount: Math.round((this.smokeSystem?.emitRate ?? 0) + (this.weatherSystem?.emitRate ?? 0) + (this.splashSystem?.activeCount ?? 0) + (this.exhaustSystem?.emitRate ?? 0)), frameTimeMs: Number(this.lastFrameMs.toFixed(1)), debugView: this.getDebugView(),
     });
   }
 
@@ -879,6 +974,12 @@ export class RaceController {
     this.disposed = true;
     if (this.onResize) window.removeEventListener('resize', this.onResize);
     if (this.onVisChange) document.removeEventListener('visibilitychange', this.onVisChange);
+    if (this.onKeyDebug) window.removeEventListener('keydown', this.onKeyDebug);
+    this.debugInspector?.dispose();
+    this.pipeline?.dispose();
+    this.splashSystem?.dispose();
+    this.exhaustSystem?.dispose();
+    this.headlightVol?.dispose();
     this.skidPool.forEach((m) => m.dispose()); this.skidPool = [];
     this.input?.detach(); this.audio?.dispose();
     this.smokeSystem?.dispose(); this.sparkSystem?.dispose(); this.rapier.dispose(); this.weatherSystem?.dispose();

@@ -1,7 +1,7 @@
-# VelocityX 5.0 — Real Asset Street Racing
+# VelocityX 6.0 — Advanced Photorealistic Rendering Engine
 
 [![Play Live on Vercel](https://img.shields.io/badge/PLAY%20LIVE%20NOW-velocityx--beta.vercel.app-00e5ff?style=for-the-badge&logo=vercel&logoColor=white)](https://velocityx-beta.vercel.app)
-[![GitHub Release](https://img.shields.io/badge/Release-v5.0.0-ff2e93?style=for-the-badge&logo=github)](https://github.com/Codewizard1312/VelocityX/releases/tag/v5.0.0)
+[![GitHub Release](https://img.shields.io/badge/Release-v6.0.0-ff2e93?style=for-the-badge&logo=github)](https://github.com/Codewizard1312/VelocityX/releases/tag/v6.0.0)
 
 ### 🎮 Live Game Link: **[https://velocityx-beta.vercel.app](https://velocityx-beta.vercel.app)**
 
@@ -146,6 +146,22 @@ npm run preview    # Preview production bundle
 **Created & Developed by:** **Ayush Bhushan** (`Codewizard1312`)  
 **License:** [MIT License](./LICENSE) — Open-source original code. See [ASSET_CREDITS.md](./ASSET_CREDITS.md) for asset attribution.
 
+
+## V6.0 Showcase — 12-Technique Rendering Engine, Wetness, Debug Mode & Pause Menu
+
+Full engineering breakdown: [`docs/RENDERING_V6_REPORT.md`](./docs/RENDERING_V6_REPORT.md)
+
+| Studio Showroom (Volumetric Shafts + Flake Paint) | Himalayan Rain (Wet Asphalt + Rain Streaks) |
+| --- | --- |
+| ![V6 Studio Menu](docs/screenshots/v6-menu-studio.png) | ![V6 Himalayan Rain](docs/screenshots/v6-himalaya-alpine.png) |
+
+| Diagnostic View: Normal Maps | Diagnostic View: Wetness Mask (85%) |
+| --- | --- |
+| ![V6 Debug Normal](docs/screenshots/v6-debug-normal.png) | ![V6 Debug Wetness](docs/screenshots/v6-debug-wetness.png) |
+
+| Cinematic Pause & Resume Menu (Live Weather & 3-2-1 Resume) |
+| --- |
+| ![V6 Pause Menu](docs/screenshots/v6-pause-menu.png) |
 
 ## V5.0 Showcase — Real Khronos CarConcept GLB, Poly Haven HDRIs & MirrorTexture Showroom
 

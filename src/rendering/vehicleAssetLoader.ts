@@ -13,6 +13,8 @@ import {
 } from '@babylonjs/core';
 import type { NitroMode, VehicleCustomization, VehicleSpec } from '../types/game';
 import { createContactShadowTexture } from './environmentIBL';
+import { bakeMetallicFlakeNormalMap } from './core/noise';
+import { applyTailLightTranslucency, tuneAutomotivePaint } from './materials/surfaceMaterials';
 import type { VehicleRig } from './vehicleBuilder';
 
 export interface VehicleAssetMeta {
@@ -49,6 +51,7 @@ export async function loadRealGlbVehicleRig(
   customization: VehicleCustomization,
   namePrefix = 'glb-car',
   isGhost = false,
+  options?: { enableFlakeNoise?: boolean; enableSubsurface?: boolean },
 ): Promise<VehicleRig | null> {
   const url = GLB_REGISTRY[spec.id] ?? GLB_REGISTRY['velocity-hyperx'];
   try {
@@ -136,17 +139,17 @@ export async function loadRealGlbVehicleRig(
     }
 
     // Apply initial player paint customization immediately
+    const flakeTex = options?.enableFlakeNoise !== false ? bakeMetallicFlakeNormalMap(scene, 128) : null;
+    for (const bm of brakeLightMats) {
+      applyTailLightTranslucency(bm, options?.enableSubsurface !== false, '#ff1744');
+    }
     const applyPaint = (c: VehicleCustomization) => {
-      const pCol = Color3.FromHexString(c.paintColor);
-      const aCol = Color3.FromHexString(c.accentColor);
+            const aCol = Color3.FromHexString(c.accentColor);
       const calCol = Color3.FromHexString(c.caliperColor);
       const rCol = Color3.FromHexString(c.wheelColor || '#c8d0dc');
       const isMatte = c.finish === 'matte';
       for (const m of paintMats) {
-        m.albedoColor = pCol;
-        m.metallic = isMatte ? 0.12 : 0.92;
-        m.roughness = isMatte ? 0.52 : 0.22;
-        m.clearCoat.intensity = isMatte ? 0.06 : 1.0;
+        tuneAutomotivePaint(m, c.paintColor, c.finish ?? (isMatte ? 'matte' : 'metallic'), c.metallic, c.clearcoat, flakeTex);
       }
       for (const m of accentMats) m.albedoColor = aCol;
       for (const m of caliperMats) m.albedoColor = calCol;

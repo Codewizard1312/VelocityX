@@ -6,6 +6,17 @@ export type HudTheme = 'sport' | 'street' | 'minimal';
 export type PaintFinish = 'metallic' | 'matte' | 'pearlescent';
 export type QualityTier = 'off' | 'low' | 'medium' | 'high' | 'ultra';
 export type RenderBackend = 'WebGPU' | 'WebGL2';
+export type ColorGradingProfile = 'auto' | 'studio' | 'neon' | 'alpine' | 'sunset';
+export type MotionBlurQuality = 'off' | 'low' | 'medium' | 'high';
+export type DevDebugView =
+  | 'final'
+  | 'albedo'
+  | 'normal'
+  | 'roughness'
+  | 'metallic'
+  | 'ao'
+  | 'wetness'
+  | 'depth';
 
 export type WeatherType =
   | 'clear'
@@ -313,6 +324,19 @@ export interface GraphicsSettings {
   depthOfField: boolean;
   hudTheme?: HudTheme;
   showRacingLine?: boolean;
+  colorGradingProfile?: ColorGradingProfile;
+  proceduralNoise?: boolean;
+  normalMaps?: boolean;
+  roughnessQuality?: QualityTier;
+  ambientOcclusion?: QualityTier;
+  hdriQuality?: QualityTier;
+  subsurfaceScattering?: boolean;
+  rainQuality?: QualityTier;
+  waterSplashQuality?: QualityTier;
+  volumetricLighting?: QualityTier;
+  motionBlurQuality?: MotionBlurQuality;
+  devDebugView?: DevDebugView;
+  showDevDiagnostics?: boolean;
 }
 
 export interface GameSettings {
@@ -387,6 +411,10 @@ export interface HUDTelemetrySnapshot {
   drawCalls: number;
   activeMeshes: number;
   activeTriangles: number;
+  wetness?: number;
+  particleCount?: number;
+  frameTimeMs?: number;
+  debugView?: DevDebugView;
 }
 
 export interface TelemetrySample {

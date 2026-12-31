@@ -13,10 +13,15 @@ import {
 import type { TrackSpec } from '../types/game';
 import type { TrackSpline } from '../tracks/spline';
 import type { TextureBundle } from './textures';
+import { applyVegetationTranslucency } from './materials/surfaceMaterials';
+import { buildTrackVolumetricStreetCones } from './lighting/volumetricLighting';
+import { buildPuddleSystem } from './weather/wetnessAndPuddles';
 
 export interface BuiltTrack {
   root: TransformNode;
   boostPadMeshes: Mesh[];
+  roadMat: PBRMaterial | null;
+  puddleMat: PBRMaterial | null;
   helicopter?: { root: TransformNode; rotor: Mesh; tailRotor: Mesh; baseX: number; baseY: number; baseZ: number };
   dispose: () => void;
 }
@@ -662,6 +667,7 @@ export function buildTrackEnvironment(
   mergeStatic(chevrons, chevronMat, 'merged-chevrons', root);
   mergeStatic(bldgs, bldgMat, 'merged-buildings', root, false);
   mergeStatic(trunks, trunkMat, 'merged-trunks', root);
+  applyVegetationTranslucency(leafMat, true, '#4fa350');
   mergeStatic(leaves, leafMat, 'merged-leaves', root);
   mergeStatic(tunnels, tunnelMat, 'merged-tunnels', root);
   mergeStatic(bridges, tunnelMat, 'merged-bridges', root);
@@ -676,6 +682,7 @@ export function buildTrackEnvironment(
   const palmMat = new PBRMaterial('palm-mat', scene);
   palmMat.albedoColor = Color3.FromHexString('#2e6b34');
   palmMat.roughness = 0.85;
+  applyVegetationTranslucency(palmMat, true, '#55a846');
   mergeStatic(palmFronds, palmMat, 'merged-palms', root);
   if (puddles.length > 0) {
     const puddleMat = new PBRMaterial('puddle-mat', scene);
@@ -722,10 +729,15 @@ export function buildTrackEnvironment(
     helicopter = { root: hRoot, rotor, tailRotor, baseX, baseY, baseZ };
   }
 
+  const roadMat = scene.getMaterialByName('road-mat') as PBRMaterial | null;
+  const puddleSys = buildPuddleSystem(scene, track, spline, root, !lowSpec);
+  if (!lowSpec) { buildTrackVolumetricStreetCones(scene, track, spline, isNight, 'medium', root); }
   return {
     root,
     boostPadMeshes,
+    roadMat,
+    puddleMat: puddleSys.material,
     helicopter,
-    dispose: () => root.dispose(false, true),
+    dispose: () => { puddleSys.maskTex?.dispose(); root.dispose(false, true); },
   };
 }

@@ -1,5 +1,21 @@
 # Changelog
 
+## v6.0.0 — 2026-12-31
+### Advanced Photorealistic Rendering Engine (12 Techniques)
+- Added modular rendering architecture under `src/rendering/{core,materials,lighting,shadows,reflections,weather,particles,postprocessing,optimization}/`.
+- **Procedural Noise (`core/noise.ts`):** Perlin gradient, fBM, Worley/Voronoi & domain-warped fBM texture bakers (metallic flake normal, radial-faded puddle mask, carbon weave normal, road wear overlay).
+- **Surface Materials (`materials/surfaceMaterials.ts`):** Physically based roughness ranges, automotive paint clear-coat/flake tuning, dynamic wet-road shading, and lightweight **subsurface translucency** for foliage & tail-light lenses.
+- **Volumetric Lighting (`lighting/volumetricLighting.ts`):** Localized additive light cones for headlights in rain/fog, urban streetlights, and showroom skylight shafts + smooth weather/tunnel fog controller.
+- **Soft Shadows (`shadows/contactShadows.ts`):** Weather-responsive PCF/blur directional shadows with tuned bias/normalBias.
+- **Planar Reflections (`reflections/planarReflections.ts`):** Shared reduced-resolution `MirrorTexture` manager.
+- **Dynamic Weather & Splash (`weather/wetnessAndPuddles.ts`):** `WetnessController` (gradual wetting & differential drying), domain-warped radial-faded `PuddleSystem`, and 4-wheel independent `WaterSplashSystem`.
+- **Upgraded Particles (`particles/raceParticles.ts`):** Wind-influenced rain streaks (automatically suppressed inside tunnels) and exhaust/nitro bursts.
+- **Unified Post-Processing (`postprocessing/renderPipeline.ts`):** Single-pass ACES Filmic tone mapping, 4 colour grading profiles (`studio`, `neon`, `alpine`, `sunset`), controlled bloom, optional `SSAO2RenderingPipeline`, and speed-dependent `MotionBlurPostProcess` (HUD stays sharp).
+- **Developer Graphics Diagnostics (`optimization/debugInspector.ts`):** `F3` live debug channel overrides (`final`, `albedo`, `normal`, `roughness`, `metallic`, `ao`, `wetness`, `depth`).
+- **Professional Pause & Resume Menu (`RaceView.tsx`):** Live telemetry bar (`SPEED`, `POS`, `LAP`, `WET%`, live weather label), `RACE MENU` / `GFX & DEBUG` tabs, and smooth **3-2-1 resume countdown**.
+- Added individual V6 graphics controls in Settings persisted to IndexedDB + unit tests in `tests/rendering.test.ts` (**20/20 passed**).
+- Added [`docs/RENDERING_V6_REPORT.md`](./docs/RENDERING_V6_REPORT.md) and verified Playwright screenshots (`v6-menu-studio.png`, `v6-himalaya-alpine.png`, `v6-debug-normal.png`, `v6-debug-wetness.png`, `v6-pause-menu.png`).
+
 ## v5.0.0 — 2026-12-31
 ### Real Asset Integration & Showroom Overhaul
 - Installed `@babylonjs/loaders@7.54.3` matching `@babylonjs/core@7.54.3` and built async glTF/GLB vehicle loader (`src/rendering/vehicleAssetLoader.ts`) with live PBR paint/accent/caliper/rim customization, animated wheel steering & spinning, brake/headlight emissives, and nitro exhaust flames.

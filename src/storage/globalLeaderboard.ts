@@ -1,24 +1,79 @@
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+﻿import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { LeaderboardEntry } from '../types/game';
 
 export interface GlobalLeaderboardStatus {
   configured: boolean;
+  label: 'GLOBAL' | 'LOCAL ONLY';
   reason?: string;
+  pendingCount: number;
+}
+
+export interface QueuedSubmission {
+  dedupeKey: string;
+  trackId: string;
+  vehicleId: string;
+  vehicleClass: string;
+  driverName: string;
+  lapTimeMs: number;
+  finishTimeMs: number;
+  driftMeters: number;
+  queuedAt: string;
 }
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+const QUEUE_KEY = 'velocityx_lb_queue_v1';
 
 let client: SupabaseClient | null = null;
 
+export function makeSubmissionKey(s: Pick<QueuedSubmission, 'trackId' | 'vehicleId' | 'lapTimeMs'>): string {
+  return `${s.trackId}:${s.vehicleId}:${Math.round(s.lapTimeMs)}`;
+}
+
+export function readPendingQueue(): QueuedSubmission[] {
+  try {
+    const raw = localStorage.getItem(QUEUE_KEY);
+    if (!raw) return [];
+    const arr = JSON.parse(raw);
+    return Array.isArray(arr) ? arr : [];
+  } catch {
+    return [];
+  }
+}
+
+export function enqueueOptInSubmission(sub: Omit<QueuedSubmission, 'dedupeKey' | 'queuedAt'>): {
+  added: boolean;
+  queue: QueuedSubmission[];
+} {
+  // Basic server-parity sanity check
+  if (sub.lapTimeMs < 8000 || sub.lapTimeMs > 900000 || sub.finishTimeMs < sub.lapTimeMs) {
+    return { added: false, queue: readPendingQueue() };
+  }
+  const dedupeKey = makeSubmissionKey(sub);
+  const q = readPendingQueue();
+  if (q.some((item) => item.dedupeKey === dedupeKey)) {
+    return { added: false, queue: q };
+  }
+  const next = [...q, { ...sub, dedupeKey, queuedAt: new Date().toISOString() }].slice(-50);
+  try { localStorage.setItem(QUEUE_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+  return { added: true, queue: next };
+}
+
+export function sortLeaderboardEntries<T extends { lapTimeMs: number; driftMeters: number }>(rows: T[]): T[] {
+  return [...rows].sort((a, b) => a.lapTimeMs - b.lapTimeMs || b.driftMeters - a.driftMeters);
+}
+
 export function getGlobalLeaderboardStatus(): GlobalLeaderboardStatus {
+  const pendingCount = readPendingQueue().length;
   if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
     return {
       configured: false,
-      reason: 'Supabase env vars not set (free-tier account currently at 2/2 active projects). Showing verified local IndexedDB rankings.',
+      label: 'LOCAL ONLY',
+      reason: 'Hosted Supabase activation blocked (org free-tier at 2/2 active projects: careerpilot-ai, CivicConnect). Showing verified Local IndexedDB rankings.',
+      pendingCount,
     };
   }
-  return { configured: true };
+  return { configured: true, label: 'GLOBAL', pendingCount };
 }
 
 function getClient(): SupabaseClient | null {
@@ -57,20 +112,20 @@ export async function fetchGlobalLeaderboard(
   }
 
   return {
-    entries: data.map((row: any) => ({
-      id: row.id,
-      driverName: row.driver_name,
-      trackId: row.track_id,
-      trackName: row.track_id,
-      vehicleId: row.vehicle_id,
-      vehicleName: row.vehicle_id,
+    entries: data.map((row: Record<string, unknown>) => ({
+      id: String(row.id),
+      driverName: String(row.driver_name),
+      trackId: String(row.track_id),
+      trackName: String(row.track_id),
+      vehicleId: String(row.vehicle_id),
+      vehicleName: String(row.vehicle_id),
       mode: 'quick',
-      lapTimeMs: row.lap_time_ms,
-      finishTimeMs: row.finish_time_ms,
-      driftMeters: row.drift_meters,
-      date: row.submitted_at,
+      lapTimeMs: Number(row.lap_time_ms),
+      finishTimeMs: Number(row.finish_time_ms),
+      driftMeters: Number(row.drift_meters),
+      date: String(row.submitted_at),
       scope: 'local',
-      verifiedScope: row.verified_scope ?? 'community',
+      verifiedScope: row.verified_scope === 'verified' ? 'verified' : 'community',
     })),
   };
 }

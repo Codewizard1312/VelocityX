@@ -36,6 +36,8 @@ export const RaceView: React.FC<RaceViewProps> = ({ isReplay = false }) => {
   const vehicle = getVehicleById(isReplay && lastReplayResult ? lastReplayResult.vehicleId : raceSetup.vehicleId);
   const owned = save.vehicles[vehicle.id];
 
+  const launchRef = useRef({ raceSetup, track, vehicle, owned, save, isReplay, lastReplayResult, recordRaceResult });
+  launchRef.current = { raceSetup, track, vehicle, owned, save, isReplay, lastReplayResult, recordRaceResult };
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -46,25 +48,25 @@ export const RaceView: React.FC<RaceViewProps> = ({ isReplay = false }) => {
       .init(
         canvas,
         {
-          mode: raceSetup.mode,
-          track,
-          vehicle,
-          customization: owned.customization,
-          upgrades: owned.upgrades,
-          settings: save.settings,
-          adaptiveOffset: save.aiSkill.adaptiveDifficultyOffset,
-          ghostRecording: save.ghosts[track.id] ?? null,
-          careerEventId: raceSetup.careerEventId,
-          lapsOverride: raceSetup.lapsOverride,
+          mode: launchRef.current.raceSetup.mode,
+          track: launchRef.current.track,
+          vehicle: launchRef.current.vehicle,
+          customization: launchRef.current.owned.customization,
+          upgrades: launchRef.current.owned.upgrades,
+          settings: launchRef.current.save.settings,
+          adaptiveOffset: launchRef.current.save.aiSkill.adaptiveDifficultyOffset,
+          ghostRecording: launchRef.current.save.ghosts[launchRef.current.track.id] ?? null,
+          careerEventId: launchRef.current.raceSetup.careerEventId,
+          lapsOverride: launchRef.current.raceSetup.lapsOverride,
           replayMode:
-            isReplay && lastReplayResult
-              ? { samples: lastReplayResult.replaySamples }
+            launchRef.current.isReplay && launchRef.current.lastReplayResult
+              ? { samples: launchRef.current.lastReplayResult.replaySamples }
               : undefined,
         },
         {
           onHudUpdate: (snap) => setHud(snap),
           onRaceFinish: (result) => {
-            recordRaceResult(result);
+            launchRef.current.recordRaceResult(result);
           },
           onPauseToggle: (p) => setPaused(p),
           onProgress: (pct, label) => {
@@ -279,6 +281,7 @@ export const RaceView: React.FC<RaceViewProps> = ({ isReplay = false }) => {
             <span>Wetness: {Math.round((hud.wetness ?? 0) * 100)}%</span>
             <span>Particles: {hud.particleCount ?? 0}</span>
           </div>
+          <button className="vx-btn" style={{ padding: '3px 6px', fontSize: 9 }} onClick={() => { const d = ctrlRef.current?.exportBenchmarkJson(); if (!d) return; const b = new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' }); const u = URL.createObjectURL(b); const a = document.createElement('a'); a.href = u; a.download = 'velocityx-benchmark.json'; a.click(); URL.revokeObjectURL(u); }}><span>Export Benchmark JSON</span></button>
         </div>
       )}
 

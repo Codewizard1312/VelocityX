@@ -53,6 +53,7 @@ import { loadRealGlbVehicleRig, hasRealGlbForVehicle } from '../rendering/vehicl
 import { Mesh, MeshBuilder, StandardMaterial } from '@babylonjs/core';
 import { PerfMonitor } from '../utils/perfMonitor';
 import { RapierPhysicsAdapter } from '../physics/rapierAdapter';
+import { saveRaceSnapshot } from '../storage/raceSnapshot';
 import type { DevDebugView } from '../types/game';
 import type { ShadowGenerator } from '@babylonjs/core';
 import { RenderPipeline } from '../rendering/postprocessing/renderPipeline';
@@ -170,13 +171,28 @@ export class RaceController {
   private debugInspector: GraphicsDebugInspector | null = null;
   private resumeCountdownTimer = 0;
   private lastFrameMs = 16.7;
+  private glbLoadedCount = 0;
+  private fallbackCount = 0;
   private isNightScene = false;
 
   getSpline(): TrackSpline { return this.spline; }
   getInputManager(): InputManager { return this.input; }
   setPaused(paused: boolean) {
     this.paused = paused;
-    if (paused) { this.audio?.stopRaceLoops(); this.input?.resetAll(); }
+    if (paused) {
+      this.audio?.stopRaceLoops();
+      this.input?.resetAll();
+      if (this.playerState && !this.isReplay && !this.finished) {
+        saveRaceSnapshot({
+          schemaVersion: 1, savedAt: new Date().toISOString(), trackId: this.config.track.id,
+          vehicleId: this.config.vehicle.id, mode: this.config.mode, lap: this.playerLap, totalLaps: this.totalLaps,
+          raceTimeMs: Math.round(this.raceTimeMs), weather: this.activeWeather, wetness: this.wetnessCtrl?.wetness ?? 0,
+          x: this.playerState.x, y: this.playerState.y, z: this.playerState.z, yaw: this.playerState.yaw,
+          speedMs: this.playerState.speedMs, nitro: this.playerState.nitro, driftScore: this.playerState.driftScore,
+          totalDriftMeters: this.playerState.totalDriftMeters,
+        });
+      }
+    }
   }
   togglePause() {
     if (this.finished && !this.isReplay) return;
@@ -217,6 +233,24 @@ export class RaceController {
     this.lastCountdownInt = 3;
     this.callbacks.onPauseToggle(false);
   }
+  exportBenchmarkJson() {
+    const eng = this.instance?.engine;
+    const gl = eng && 'getRenderingCanvas' in eng ? (eng.getRenderingCanvas()?.getContext('webgl2') ?? null) : null;
+    const dbg = gl?.getExtension('WEBGL_debug_renderer_info');
+    const gpuRenderer = dbg && gl ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) : 'unknown';
+    return this.perfMonitor.buildExport({
+      trackId: this.config.track.id,
+      vehicleId: this.config.vehicle.id,
+      preset: this.config.settings.graphics.preset,
+      backend: this.backend,
+      internalResolution: `${Math.round((eng?.getRenderWidth() ?? 0))}x${Math.round((eng?.getRenderHeight() ?? 0))}`,
+      opponentCount: this.opponents.length,
+      gpuRenderer,
+      stats: { drawCalls: this.lastDrawCalls, activeMeshes: this.scene?.getActiveMeshes().length ?? 0, activeTriangles: Math.round((this.scene?.getActiveIndices() ?? 0) / 3) },
+    });
+  }
+  getAudioDiagnostics() { return this.audio?.getDiagnostics() ?? null; }
+  getAssetDiagnostics() { return { glbLoadedCount: this.glbLoadedCount, fallbackCount: this.fallbackCount, trackLengthM: Math.round(this.spline?.totalLength ?? 0) }; }
   getLiveSnapshot() {
     return {
       speedKmh: Math.round(this.playerState?.speedKmh ?? 0),
@@ -258,7 +292,7 @@ export class RaceController {
     const camera = new UniversalCamera('race-cam', new Vector3(0, 4, -10), scene);
     camera.fov = 0.92;
     camera.minZ = 0.25;
-    camera.maxZ = 2800;
+    camera.maxZ = 7500;
     this.camera = camera;
     scene.activeCamera = camera;
 
@@ -304,7 +338,15 @@ export class RaceController {
       const vSpec = oppPool[i % oppPool.length];
       const isPolice = config.track.hasSecurityChase && i === 0;
       const col = isPolice ? '#11141c' : colors[i % colors.length];
-      const rig = isPolice
+      let rig: VehicleRig | null = null;
+      if (!isPolice && hasRealGlbForVehicle(vSpec.id)) {
+        rig = await loadRealGlbVehicleRig(scene, vSpec, {
+          paintColor: col, accentColor: '#00e5ff', wheelStyle: 'multi-spoke', wheelColor: '#cfd8e3',
+          decalStyle: 'racing-stripe', caliperColor: '#ff1744', metallic: 0.85, clearcoat: 0.95,
+        }, `opp-glb-${i}`, false, { enableFlakeNoise: false, enableSubsurface: false, useLod1: true });
+        if (rig) this.glbLoadedCount++; else this.fallbackCount++;
+      }
+      if (!rig) rig = isPolice
         ? buildPoliceCruiser(scene, this.textures, `police-${i}`)
         : buildVehicleRig(scene, vSpec, {
             paintColor: col, accentColor: '#00e5ff', wheelStyle: 'multi-spoke', wheelColor: '#1f2430',
@@ -574,7 +616,7 @@ export class RaceController {
     this.audio.updateRaceTelemetry({
       rpm: this.playerState.rpm, maxRpm: this.playerState.maxRpm, speedKmh: this.playerState.speedKmh,
       isDrifting: this.playerState.isDrifting, nitroMode: this.playerState.nitroMode, weather: this.activeWeather,
-      active: !this.paused && !this.finished,
+      active: !this.paused && !this.finished, wetness: this.wetnessCtrl?.wetness ?? 0, inTunnel: Boolean(this.spline.samples[this.playerState.closestIndex]?.tunnel),
     });
 
     // Slipstream detection behind opponent within 18m ahead & 3.2m lateral

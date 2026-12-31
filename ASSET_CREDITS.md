@@ -31,3 +31,13 @@ VelocityX v5.0 combines **real, legally redistributable 3D/HDRI/PBR assets** (li
 | Offline ES Racing Policy Weights | Ayush Bhushan | `ml/train_policy.py` → `public/assets/ml/policy_weights.json` | MIT | Trained offline via OpenAI Evolution Strategies |
 | UI Icons | Lucide Contributors | `lucide-react` | ISC | Used in UI navigation & buttons |
 | Web Fonts (`Orbitron`, `Chakra Petch`, `Rajdhani`) | Google Fonts Authors | Google Fonts CSS | SIL OFL 1.1 | Loaded via `<link>` with system fallbacks |
+
+## V7.0 Recorded Audio & Offline-Authored GLB Fleet
+
+| Asset | File | Creator / Source | License | Notes |
+| --- | --- | --- | --- | --- |
+| `rain_loop.ogg` | `public/assets/audio/weather/rain_loop.ogg` | [Wikimedia Commons: File:Rain.ogg](https://commons.wikimedia.org/wiki/File:Rain.ogg) | **Public Domain** | Real ambient rain loop (reduced under tunnel cover) |
+| `rain_thunder.ogg` | `public/assets/audio/weather/rain_thunder.ogg` | [Wikimedia Commons: File:Rain_and_thunder.ogg](https://commons.wikimedia.org/wiki/File:Rain_and_thunder.ogg) | **Public Domain** | Real thunderstorm ambience |
+| `sport_exhaust.opus` | `public/assets/audio/engines/sport_exhaust.opus` | [Wikimedia Commons: Abarth 695 engine & exhaust](https://commons.wikimedia.org/wiki/File:Abarth_695_-_engine_and_exhaust_sound_(YouTube_1nsmaF5tl4I).opus) | **CC BY 3.0** | Real recorded engine/exhaust loop blended by RPM |
+| `roadster_exhaust.opus` | `public/assets/audio/engines/roadster_exhaust.opus` | [Wikimedia Commons: Abarth 124 Spider exhaust](https://commons.wikimedia.org/wiki/File:Abarth_124_Spider_(Record_Monza_exhaust,_Abarth_option)_-_engine_and_exhaust_sound_(YouTube_a0vXoNOtP5s).opus) | **CC BY 3.0** | Real recorded exhaust layer |
+| 24 Vehicles + 24 LOD1 GLBs (10 Featured + 14 Legacy) | `public/assets/vehicles/*/model.glb`, `lod1.glb` | Ayush Bhushan (`tools/build_vehicle_glbs.py` v2) | **MIT** | Original offline-authored parametric GLB meshes (NOT downloaded artist cars) |

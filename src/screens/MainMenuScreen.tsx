@@ -22,11 +22,14 @@ export const MainMenuScreen: React.FC = () => {
     clearcoat: 1.0,
   };
 
+  const initRef = useRef({ vehicle, customization, graphics: save.settings.graphics });
+  initRef.current = { vehicle, customization, graphics: save.settings.graphics };
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctrl = new ShowroomController();
-    ctrl.init(canvas, vehicle, customization, save.settings.graphics, false);
+    const { vehicle: v, customization: c, graphics: g } = initRef.current;
+    ctrl.init(canvas, v, c, g, false);
     return () => ctrl.dispose();
   }, [vehicle.id]);
 

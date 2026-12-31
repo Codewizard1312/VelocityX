@@ -5,7 +5,7 @@ import {
   CLASS_COLORS,
   getUpgradedStats,
   getVehicleById,
-  VEHICLE_CATALOG,
+  ALL_VEHICLES, FEATURED_VEHICLES,
   VEHICLE_CLASSES,
 } from '../vehicles/vehicleCatalog';
 import { ShowroomController, type ShowroomCameraPreset } from '../engine/showroomController';
@@ -31,7 +31,7 @@ export const GarageScreen: React.FC = () => {
     customizeVehicle,
   } = useGameStore();
 
-  const [classFilter, setClassFilter] = useState<'ALL' | VehicleClass>('ALL');
+  const [classFilter, setClassFilter] = useState<'FEATURED' | 'ALL' | VehicleClass>('FEATURED');
   const [inspectId, setInspectId] = useState(save.selectedVehicleId);
   const [tab, setTab] = useState<'stats' | 'paint' | 'upgrade'>('stats');
 
@@ -39,12 +39,14 @@ export const GarageScreen: React.FC = () => {
   const owned = save.vehicles[spec.id];
   const stats = getUpgradedStats(spec, owned.upgrades);
 
+  const initRef = useRef({ spec, custom: owned.customization, graphics: save.settings.graphics });
+  initRef.current = { spec, custom: owned.customization, graphics: save.settings.graphics };
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctrl = new ShowroomController();
     ctrlRef.current = ctrl;
-    ctrl.init(canvas, spec, owned.customization, save.settings.graphics, true);
+    ctrl.init(canvas, initRef.current.spec, initRef.current.custom, initRef.current.graphics, true);
     return () => {
       ctrl.dispose();
       ctrlRef.current = null;
@@ -52,7 +54,7 @@ export const GarageScreen: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    ctrlRef.current?.setVehicle(spec, owned.customization);
+    ctrlRef.current?.setVehicle(initRef.current.spec, initRef.current.custom);
   }, [spec.id, owned.customization.wheelStyle, owned.customization.decalStyle]);
 
   useEffect(() => {
@@ -60,9 +62,11 @@ export const GarageScreen: React.FC = () => {
   }, [owned.customization]);
 
   const filtered =
-    classFilter === 'ALL'
-      ? VEHICLE_CATALOG
-      : VEHICLE_CATALOG.filter((v) => v.vehicleClass === classFilter);
+    classFilter === 'FEATURED'
+      ? FEATURED_VEHICLES
+      : classFilter === 'ALL'
+        ? ALL_VEHICLES
+        : ALL_VEHICLES.filter((v) => v.vehicleClass === classFilter);
 
   return (
     <div style={{ position: 'relative', width: '100%', height: '100%', background: '#070a12', overflow: 'hidden' }}>
@@ -374,14 +378,14 @@ export const GarageScreen: React.FC = () => {
         }}
       >
         <div style={{ display: 'flex', gap: 6, marginBottom: 8 }}>
-          {(['ALL', ...VEHICLE_CLASSES] as const).map((c) => (
+          {(['FEATURED', 'ALL', ...VEHICLE_CLASSES] as const).map((c) => (
             <button
               key={c}
               className={`vx-btn ${classFilter === c ? 'vx-btn-primary' : ''}`}
               style={{ padding: '4px 12px', fontSize: 11 }}
               onClick={() => setClassFilter(c)}
             >
-              <span>{c === 'ALL' ? 'ALL (15)' : `CLASS ${c}`}</span>
+              <span>{c === 'FEATURED' ? 'FEATURED (10)' : c === 'ALL' ? `ALL (${ALL_VEHICLES.length})` : `CLASS ${c}`}</span>
             </button>
           ))}
         </div>

@@ -667,8 +667,101 @@ export const CLASS_COLORS: Record<VehicleClass, string> = {
   S: '#ffd740',
 };
 
+
+/**
+ * 10 Featured Identities with unique offline-authored multi-part GLB meshes + LOD1s.
+ * Preserves legacy VEHICLE_CATALOG (15 cars) so existing IndexedDB saves, unlocks & tests stay intact.
+ */
+export const FEATURED_VEHICLE_MAPPING: Record<string, { legacyEquivalentId: string; engineFamily: string; hp: number }> = {
+  'vanguard-gtr': { legacyEquivalentId: 'phantom-rs', engineFamily: 'V8', hp: 493 },
+  'raijin-r34': { legacyEquivalentId: 'striker-r', engineFamily: 'I6-TT', hp: 510 },
+  'kitsune-z35': { legacyEquivalentId: 'cyclone-x', engineFamily: 'V6', hp: 360 },
+  'aether-lm': { legacyEquivalentId: 'eclipse-rs', engineFamily: 'V10', hp: 610 },
+  'tempest-zr': { legacyEquivalentId: 'tempest-r', engineFamily: 'V8-SC', hp: 638 },
+  'dominion-gt': { legacyEquivalentId: 'thunderbolt-x', engineFamily: 'V8', hp: 550 },
+  'veleno-sv': { legacyEquivalentId: 'titan-v12', engineFamily: 'V12', hp: 670 },
+  'rosso-tr': { legacyEquivalentId: 'inferno-v8', engineFamily: 'F12', hp: 390 },
+  'venom-gts': { legacyEquivalentId: 'venom-gt', engineFamily: 'V10', hp: 645 },
+  'falcon-wrc': { legacyEquivalentId: 'vortex-s1', engineFamily: 'I4-T', hp: 350 },
+};
+
+export const FEATURED_VEHICLES: VehicleSpec[] = [
+  {
+    id: 'vanguard-gtr', name: 'Vanguard GTR', brand: 'VelocityX Touring', vehicleClass: 'B', drivetrain: 'RWD',
+    price: 0, unlockLevel: 1, defaultColor: '#dce3ec', accentColor: '#0e4fd8', interiorColor: '#161b24',
+    tagline: 'Silver touring coupe with diagonal blue livery, flared arches & sharp RWD V8 turn-in (493 HP).',
+    stats: { topSpeedKmh: 310, acceleration: 86, handling: 91, braking: 89, grip: 88, nitroCapacity: 84, massKg: 1180, maxTorqueNm: 540, gearRatios: [3.35,2.18,1.56,1.2,0.95,0.77], finalDrive: 3.45, downforce: 0.92, dragCoeff: 0.28 },
+    body: { length: 4.49, width: 1.92, height: 1.32, wheelRadius: 0.34, wheelWidth: 0.27, cabinOffsetZ: -0.08, cabinLength: 1.82, cabinHeight: 0.44, wingStyle: 'gt', tailStyle: 'dual', exhaustLayout: 'quad-low', finSpine: false, splitterSize: 0.28, diffuserFins: 5 },
+  },
+  {
+    id: 'raijin-r34', name: 'Raijin R34', brand: 'Kuroda Works', vehicleClass: 'B', drivetrain: 'AWD',
+    price: 0, unlockLevel: 1, defaultColor: '#0d55e8', accentColor: '#0b1220', interiorColor: '#121822',
+    tagline: 'Electric-blue squared coupe with four round tail lamps & wet-weather AWD twin-turbo six (510 HP).',
+    stats: { topSpeedKmh: 305, acceleration: 87, handling: 88, braking: 87, grip: 93, nitroCapacity: 85, massKg: 1390, maxTorqueNm: 610, gearRatios: [3.32,2.15,1.55,1.19,0.94,0.76], finalDrive: 3.5, downforce: 0.86, dragCoeff: 0.29 },
+    body: { length: 4.6, width: 1.9, height: 1.34, wheelRadius: 0.34, wheelWidth: 0.27, cabinOffsetZ: -0.06, cabinLength: 1.86, cabinHeight: 0.45, wingStyle: 'gt', tailStyle: 'dual', exhaustLayout: 'dual-low', finSpine: false, splitterSize: 0.24, diffuserFins: 4 },
+  },
+  {
+    id: 'kitsune-z35', name: 'Kitsune Z35', brand: 'Kuroda Works', vehicleClass: 'C', drivetrain: 'RWD',
+    price: 0, unlockLevel: 1, defaultColor: '#d95b16', accentColor: '#b8c0cc', interiorColor: '#1a1512',
+    tagline: 'Burnt-orange rounded drift coupe with progressive RWD V6 balance (360 HP).',
+    stats: { topSpeedKmh: 275, acceleration: 78, handling: 86, braking: 79, grip: 78, nitroCapacity: 82, massKg: 1340, maxTorqueNm: 410, gearRatios: [3.4,2.22,1.58,1.21,0.96,0.79], finalDrive: 3.6, downforce: 0.68, dragCoeff: 0.30 },
+    body: { length: 4.32, width: 1.88, height: 1.29, wheelRadius: 0.33, wheelWidth: 0.27, cabinOffsetZ: -0.14, cabinLength: 1.78, cabinHeight: 0.44, wingStyle: 'gt', tailStyle: 'bar', exhaustLayout: 'dual-low', finSpine: false, splitterSize: 0.22, diffuserFins: 4 },
+  },
+  {
+    id: 'aether-lm', name: 'Aether LM', brand: 'Aether Dynamics', vehicleClass: 'A', drivetrain: 'AWD',
+    price: 0, unlockLevel: 1, defaultColor: '#c4cbd4', accentColor: '#1e2430', interiorColor: '#151820',
+    tagline: 'Silver mid-engine body with graphite side blades & high-speed AWD V10 stability (610 HP).',
+    stats: { topSpeedKmh: 335, acceleration: 91, handling: 92, braking: 91, grip: 94, nitroCapacity: 88, massKg: 1360, maxTorqueNm: 680, gearRatios: [3.26,2.14,1.54,1.18,0.93,0.75,0.62], finalDrive: 3.32, downforce: 0.96, dragCoeff: 0.26 },
+    body: { length: 4.44, width: 1.96, height: 1.22, wheelRadius: 0.35, wheelWidth: 0.31, cabinOffsetZ: 0.14, cabinLength: 1.82, cabinHeight: 0.4, wingStyle: 'lip', tailStyle: 'cyber-v', exhaustLayout: 'dual-low', finSpine: false, splitterSize: 0.28, diffuserFins: 5 },
+  },
+  {
+    id: 'tempest-zr', name: 'Tempest ZR', brand: 'Nordic Aero', vehicleClass: 'A', drivetrain: 'RWD',
+    price: 0, unlockLevel: 1, defaultColor: '#0c6ca8', accentColor: '#141820', interiorColor: '#101620',
+    tagline: 'Ocean-blue long-hood grand tourer with quad center exhausts & supercharged V8 torque (638 HP).',
+    stats: { topSpeedKmh: 330, acceleration: 92, handling: 85, braking: 88, grip: 86, nitroCapacity: 86, massKg: 1390, maxTorqueNm: 820, gearRatios: [3.24,2.12,1.52,1.17,0.92,0.74], finalDrive: 3.28, downforce: 0.88, dragCoeff: 0.28 },
+    body: { length: 4.48, width: 1.96, height: 1.23, wheelRadius: 0.35, wheelWidth: 0.31, cabinOffsetZ: -0.26, cabinLength: 1.76, cabinHeight: 0.41, wingStyle: 'lip', tailStyle: 'dual', exhaustLayout: 'center-tri', finSpine: false, splitterSize: 0.3, diffuserFins: 5 },
+  },
+  {
+    id: 'dominion-gt', name: 'Dominion GT', brand: 'Vanguard Auto', vehicleClass: 'A', drivetrain: 'RWD',
+    price: 0, unlockLevel: 1, defaultColor: '#0e2b5c', accentColor: '#f1f5f9', interiorColor: '#121620',
+    tagline: 'Navy twin-stripe mid-engine GT with broad haunches & balanced V8 cornering (550 HP).',
+    stats: { topSpeedKmh: 330, acceleration: 89, handling: 90, braking: 89, grip: 89, nitroCapacity: 86, massKg: 1370, maxTorqueNm: 690, gearRatios: [3.28,2.14,1.54,1.19,0.94,0.75], finalDrive: 3.35, downforce: 0.9, dragCoeff: 0.27 },
+    body: { length: 4.64, width: 2.0, height: 1.15, wheelRadius: 0.35, wheelWidth: 0.32, cabinOffsetZ: 0.14, cabinLength: 1.82, cabinHeight: 0.38, wingStyle: 'lip', tailStyle: 'dual', exhaustLayout: 'dual-low', finSpine: false, splitterSize: 0.28, diffuserFins: 5 },
+  },
+  {
+    id: 'veleno-sv', name: 'Veleno SV', brand: 'Solstice Italia', vehicleClass: 'S', drivetrain: 'AWD',
+    price: 0, unlockLevel: 1, defaultColor: '#f2c112', accentColor: '#14161c', interiorColor: '#181814',
+    tagline: 'Yellow razor wedge with angular intakes, yellow calipers & brutal AWD V12 launch (670 HP).',
+    stats: { topSpeedKmh: 342, acceleration: 96, handling: 90, braking: 93, grip: 94, nitroCapacity: 92, massKg: 1410, maxTorqueNm: 790, gearRatios: [3.2,2.1,1.51,1.16,0.91,0.74], finalDrive: 3.22, downforce: 1.02, dragCoeff: 0.27 },
+    body: { length: 4.61, width: 2.06, height: 1.13, wheelRadius: 0.36, wheelWidth: 0.33, cabinOffsetZ: 0.18, cabinLength: 1.84, cabinHeight: 0.37, wingStyle: 'swan', tailStyle: 'x-blade', exhaustLayout: 'center-tri', finSpine: false, splitterSize: 0.34, diffuserFins: 6 },
+  },
+  {
+    id: 'rosso-tr', name: 'Rosso TR', brand: 'Solstice Italia', vehicleClass: 'B', drivetrain: 'RWD',
+    price: 0, unlockLevel: 1, defaultColor: '#c81818', accentColor: '#16181e', interiorColor: '#221414',
+    tagline: 'Gloss-red classic wedge with horizontal side strakes & pure flat-12 steering (390 HP).',
+    stats: { topSpeedKmh: 290, acceleration: 81, handling: 84, braking: 82, grip: 82, nitroCapacity: 80, massKg: 1430, maxTorqueNm: 490, gearRatios: [3.38,2.2,1.56,1.2,0.96], finalDrive: 3.45, downforce: 0.72, dragCoeff: 0.31 },
+    body: { length: 4.49, width: 2.02, height: 1.14, wheelRadius: 0.34, wheelWidth: 0.29, cabinOffsetZ: 0.1, cabinLength: 1.8, cabinHeight: 0.39, wingStyle: 'none', tailStyle: 'bar', exhaustLayout: 'quad-low', finSpine: false, splitterSize: 0.2, diffuserFins: 4 },
+  },
+  {
+    id: 'venom-gts', name: 'Venom GTS', brand: 'Serpent Lab', vehicleClass: 'A', drivetrain: 'RWD',
+    price: 0, unlockLevel: 1, defaultColor: '#9e1414', accentColor: '#f8fafc', interiorColor: '#1c1212',
+    tagline: 'Deep-red twin-stripe sculpted hood with side exhausts & untamed V10 oversteer (645 HP).',
+    stats: { topSpeedKmh: 332, acceleration: 91, handling: 83, braking: 86, grip: 82, nitroCapacity: 88, massKg: 1420, maxTorqueNm: 815, gearRatios: [3.26,2.14,1.54,1.18,0.93,0.74], finalDrive: 3.25, downforce: 0.9, dragCoeff: 0.29 },
+    body: { length: 4.47, width: 1.98, height: 1.21, wheelRadius: 0.35, wheelWidth: 0.32, cabinOffsetZ: -0.28, cabinLength: 1.72, cabinHeight: 0.4, wingStyle: 'gt', tailStyle: 'bar', exhaustLayout: 'dual-low', finSpine: false, splitterSize: 0.32, diffuserFins: 5 },
+  },
+  {
+    id: 'falcon-wrc', name: 'Falcon WRC', brand: 'VelocityX Rally', vehicleClass: 'C', drivetrain: 'AWD',
+    price: 0, unlockLevel: 1, defaultColor: '#f2f5f9', accentColor: '#1d4ed8', interiorColor: '#161b24',
+    tagline: 'White rally hatch #4 with roof scoop, blue/red graphics & loose-surface AWD grip (350 HP).',
+    stats: { topSpeedKmh: 245, acceleration: 82, handling: 89, braking: 85, grip: 94, nitroCapacity: 80, massKg: 1230, maxTorqueNm: 510, gearRatios: [3.55,2.32,1.66,1.28,1.02,0.84], finalDrive: 3.85, downforce: 0.78, dragCoeff: 0.34 },
+    body: { length: 4.22, width: 1.88, height: 1.42, wheelRadius: 0.33, wheelWidth: 0.26, cabinOffsetZ: -0.02, cabinLength: 2.02, cabinHeight: 0.48, wingStyle: 'gt', tailStyle: 'bar', exhaustLayout: 'dual-low', finSpine: false, splitterSize: 0.22, diffuserFins: 3 },
+  },
+];
+
+export const ALL_VEHICLES: VehicleSpec[] = [...VEHICLE_CATALOG, ...FEATURED_VEHICLES];
+
 export function getVehicleById(id: string): VehicleSpec {
-  return VEHICLE_CATALOG.find((v) => v.id === id) ?? VEHICLE_CATALOG[VEHICLE_CATALOG.length - 1];
+  return ALL_VEHICLES.find((v) => v.id === id) ?? VEHICLE_CATALOG[VEHICLE_CATALOG.length - 1];
 }
 
 export function getUpgradedStats(

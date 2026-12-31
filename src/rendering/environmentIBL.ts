@@ -62,7 +62,7 @@ export function buildHdriSkyBox(
   weather: WeatherType,
 ): Mesh {
   if (hdrTex) {
-    const sky = scene.createDefaultSkybox(hdrTex, true, 2400, 0.25, false);
+    const sky = scene.createDefaultSkybox(hdrTex, true, 6200, 0.25, false);
     if (sky) {
       sky.name = 'vx-hdri-skybox';
       sky.infiniteDistance = true;
@@ -80,7 +80,7 @@ export function buildProceduralSkyDome(
 ): Mesh {
   const dome = MeshBuilder.CreateSphere(
     'vx-skydome',
-    { diameter: 2400, segments: 24, sideOrientation: Mesh.BACKSIDE },
+    { diameter: 6200, segments: 24, sideOrientation: Mesh.BACKSIDE },
     scene,
   );
   dome.isPickable = false;

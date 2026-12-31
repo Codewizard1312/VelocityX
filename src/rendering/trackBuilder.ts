@@ -431,6 +431,10 @@ export function buildTrackEnvironment(
   const barriers: Mesh[] = [];
   const sponsors: Mesh[] = [];
   const neonStrips: Mesh[] = [];
+  const puddles: Mesh[] = [];
+  const antennas: Mesh[] = [];
+  const palmFronds: Mesh[] = [];
+  const isPalmEnv = track.environmentType === 'dubai' || track.environmentType === 'monaco' || track.environmentType === 'singapore';
 
   // 4. Start / Finish Gantry
   const s0 = spline.samples[0];
@@ -500,6 +504,13 @@ export function buildTrackEnvironment(
       bridges.push(pil);
     }
 
+    if (track.surface === 'wet' && i % 18 === 0 && !s.tunnel) {
+      const pd = MeshBuilder.CreateDisc(`pud${i}`, { radius: 2.8 + hash1(i) * 2.2, tessellation: 10 }, scene);
+      const latP = (hash1(i + 9) - 0.5) * (s.width * 0.55);
+      pd.position.set(s.x + s.rx * latP, s.y + 0.032, s.z + s.rz * latP);
+      pd.rotation.x = Math.PI * 0.5;
+      puddles.push(pd);
+    }
     if (s.boostPad && i % propStep === 0) {
       const pad = MeshBuilder.CreatePlane(`pad${i}`, { width: 6.2, height: 10 }, scene);
       pad.position.set(s.x, s.y + 0.08, s.z);
@@ -560,6 +571,24 @@ export function buildTrackEnvironment(
             top.position.set(ox, bh + bh * 0.1 - 2.5, oz);
             top.rotation.y = yaw;
             bldgs.push(top);
+          }
+        } else if (isPalmEnv && !s.tunnel && i % (propStep * 2) === 0) {
+          // Graceful Palm Tree with curved trunk + radiating fronds
+          const sc = 0.85 + r * 0.55;
+          const pDist = hw + 8 + r * 14;
+          const px = s.x + s.rx * side * pDist;
+          const pz = s.z + s.rz * side * pDist;
+          const trunk = MeshBuilder.CreateCylinder(`pt${i}${side}`, { height: 9.5 * sc, diameterTop: 0.32 * sc, diameterBottom: 0.62 * sc, tessellation: 6 }, scene);
+          trunk.position.set(px, s.y + 4.4 * sc, pz);
+          trunk.rotation.z = side * -0.09;
+          trunks.push(trunk);
+          for (let f = 0; f < 5; f++) {
+            const ang = (f / 5) * Math.PI * 2 + r;
+            const frond = MeshBuilder.CreateBox(`pf${i}${side}${f}`, { width: 4.8 * sc, height: 0.14, depth: 0.9 * sc }, scene);
+            frond.position.set(px + Math.cos(ang) * 2.1 * sc, s.y + 8.9 * sc, pz + Math.sin(ang) * 2.1 * sc);
+            frond.rotation.y = -ang;
+            frond.rotation.z = -0.35;
+            palmFronds.push(frond);
           }
         } else if (track.hasForest && !s.tunnel) {
           // Realistic multi-tier cedar/pine tree (NOT a single bare cone!)
@@ -627,6 +656,20 @@ export function buildTrackEnvironment(
   neonMat.emissiveColor = Color3.FromHexString(track.palette.accentColor);
   neonMat.disableLighting = true;
   mergeStatic(neonStrips, neonMat, 'merged-neon', root);
+  mergeStatic(antennas, poleMat, 'merged-antennas', root);
+  const palmMat = new PBRMaterial('palm-mat', scene);
+  palmMat.albedoColor = Color3.FromHexString('#2e6b34');
+  palmMat.roughness = 0.85;
+  mergeStatic(palmFronds, palmMat, 'merged-palms', root);
+  if (puddles.length > 0) {
+    const puddleMat = new PBRMaterial('puddle-mat', scene);
+    puddleMat.albedoColor = Color3.FromHexString(track.environmentType === 'tokyo' ? '#192a46' : '#0f283e');
+    puddleMat.metallic = 0.85;
+    puddleMat.roughness = 0.08;
+    puddleMat.alpha = 0.44;
+    puddleMat.environmentIntensity = 2.0;
+    mergeStatic(puddles, puddleMat, 'merged-puddles', root);
+  }
 
   // 6. Smooth FBM Mountain / Dune Terrain Ring (NO triangular cone placeholders!)
   if (track.hasMountains || track.environmentType === 'dubai') {

@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import type { GameMode, HUDTelemetrySnapshot } from '../types/game';
+import type { GameMode, HUDTelemetrySnapshot, HudTheme } from '../types/game';
 import type { TrackSpline } from '../tracks/spline';
 import { formatTimeMs } from '../utils/format';
 
@@ -8,6 +8,7 @@ interface RaceHUDProps {
   spline: TrackSpline | null;
   mode: GameMode;
   textScale: number;
+  hudTheme?: HudTheme;
   onPause: () => void;
   onToggleTouchDrive: () => void;
   onCycleCamera: () => void;
@@ -18,6 +19,7 @@ export const RaceHUD: React.FC<RaceHUDProps> = ({
   spline,
   mode,
   textScale,
+  hudTheme = 'sport',
   onPause,
   onToggleTouchDrive,
   onCycleCamera,
@@ -60,6 +62,81 @@ export const RaceHUD: React.FC<RaceHUDProps> = ({
           : '';
 
   const showDriftBanner = hud.driftMeters >= 2 || hud.isDrifting;
+
+  
+  // === VELOCITYX STREET (NFS Heat-inspired circular radar minimap + circular neon tach/speedo) ===
+  if (hudTheme === 'street') {
+    const rpmFrac = Math.min(1, hud.rpm / Math.max(1, hud.maxRpm));
+    const dashLen = 220;
+    const strokeOff = dashLen * (1 - rpmFrac);
+    return (
+      <div className="hud-layer no-select" style={{ fontSize: `${textScale * 100}%` }}>
+        {hud.shockwaveActive && <div className="shockwave-edge" />}
+        <div style={{ position: 'absolute', top: 18, left: 20, display: 'flex', alignItems: 'center', gap: 10 }}>
+          <button className="hud-pause-btn" onClick={onPause} aria-label="Pause Race">
+            <svg width="20" height="22" viewBox="0 0 20 22" fill="currentColor"><rect x="2" y="1" width="6" height="20" rx="1" /><rect x="12" y="1" width="6" height="20" rx="1" /></svg>
+          </button>
+          <div style={{ padding: '6px 14px', background: 'rgba(8,12,22,0.78)', borderLeft: '3px solid #00e5ff', fontWeight: 700, fontSize: 15 }}>
+            POS <span style={{ color: '#ffd740', fontSize: 20 }}>{hud.position}</span>/{hud.totalRacers} · LAP {hud.lap}/{hud.totalLaps}
+          </div>
+        </div>
+        <div style={{ position: 'absolute', top: 18, right: 22, padding: '6px 16px', background: 'rgba(8,12,22,0.78)', borderBottom: '3px solid #ff2e93', fontWeight: 700, fontSize: 20, fontVariantNumeric: 'tabular-nums' }}>
+          {formatTimeMs(hud.raceTimeMs)}
+        </div>
+        {minimap && (
+          <div style={{ position: 'absolute', bottom: 20, left: 22, width: 152, height: 152, borderRadius: '50%', overflow: 'hidden', background: 'rgba(8,14,28,0.74)', border: '2.5px solid #00e5ff', boxShadow: '0 0 24px rgba(0,229,255,0.38)' }}>
+            <svg width="152" height="152" viewBox={`0 0 ${minimap.size} ${minimap.size}`}>
+              <polygon points={minimap.pts} fill="none" stroke="rgba(255,255,255,0.8)" strokeWidth="6" strokeLinejoin="round" />
+              {hud.minimapMarkers.map((m) => {
+                const { px, py } = minimap.project(m.x, m.z);
+                return m.kind === 'player'
+                  ? <circle key={m.id} cx={px} cy={py} r="6.5" fill="#00e5ff" stroke="#fff" strokeWidth="2" />
+                  : <circle key={m.id} cx={px} cy={py} r="5" fill={m.kind === 'police' ? '#3b82f6' : '#ff2e93'} stroke="#fff" strokeWidth="1.2" />;
+              })}
+            </svg>
+          </div>
+        )}
+        <div style={{ position: 'absolute', bottom: 18, right: 22, width: 174, height: 174, borderRadius: '50%', background: 'radial-gradient(circle, rgba(10,16,30,0.88) 58%, rgba(0,229,255,0.18) 100%)', border: '2px solid rgba(255,255,255,0.2)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', boxShadow: '0 0 28px rgba(0,229,255,0.3)' }}>
+          <svg viewBox="0 0 120 120" style={{ position: 'absolute', inset: 0, transform: 'rotate(135deg)' }}>
+            <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth="9" strokeDasharray="220 320" />
+            <circle cx="60" cy="60" r="50" fill="none" stroke={rpmFrac > 0.85 ? '#ff1744' : '#00e5ff'} strokeWidth="9" strokeLinecap="round" strokeDasharray="220 320" strokeDashoffset={strokeOff} />
+          </svg>
+          <div style={{ fontSize: 11, color: '#9ee8ff', fontWeight: 700, letterSpacing: '0.14em' }}>G{hud.gear < 0 ? 'R' : hud.gear}</div>
+          <div style={{ fontSize: 44, fontWeight: 800, fontStyle: 'italic', lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>{hud.speedKmh}</div>
+          <div style={{ fontSize: 10, color: '#94a3b8', letterSpacing: '0.18em' }}>KM/H</div>
+          <div style={{ width: 78, height: 5, background: 'rgba(255,255,255,0.15)', marginTop: 8, overflow: 'hidden' }}>
+            <div style={{ width: `${Math.max(0, Math.min(100, hud.nitro))}%`, height: '100%', background: 'linear-gradient(90deg, #00e5ff, #ff2e93)' }} />
+          </div>
+        </div>
+        {hud.countdownLabel && <div style={{ position: 'absolute', top: '34%', left: '50%', transform: 'translate(-50%,-50%)', fontFamily: 'var(--font-display)', fontSize: 108, fontWeight: 900 }}>{hud.countdownLabel}</div>}
+        {showDriftBanner && <div className="hud-drift-pill" style={{ position: 'absolute', top: '42%', right: 22 }}>DRIFT {hud.driftMeters} m</div>}
+      </div>
+    );
+  }
+
+  // === VELOCITYX MINIMAL (Forza Horizon-inspired clean transparent HUD) ===
+  if (hudTheme === 'minimal') {
+    return (
+      <div className="hud-layer no-select" style={{ fontSize: `${textScale * 100}%` }}>
+        <div style={{ position: 'absolute', top: 18, left: 22, display: 'flex', alignItems: 'center', gap: 14, textShadow: '0 2px 10px rgba(0,0,0,0.85)' }}>
+          <button className="hud-pause-btn" style={{ width: 40, height: 40 }} onClick={onPause} aria-label="Pause Race">||</button>
+          <div><div style={{ fontSize: 32, fontWeight: 800, lineHeight: 1 }}>{hud.position}<span style={{ fontSize: 15, opacity: 0.7 }}>/{hud.totalRacers}</span></div><div style={{ fontSize: 11, opacity: 0.85 }}>LAP {hud.lap}/{hud.totalLaps} · {hud.distancePercent}%</div></div>
+        </div>
+        <div style={{ position: 'absolute', top: 18, right: 22, textAlign: 'right', textShadow: '0 2px 12px rgba(0,0,0,0.85)' }}>
+          <div style={{ fontSize: 22, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{formatTimeMs(hud.raceTimeMs)}</div>
+        </div>
+        <div style={{ position: 'absolute', bottom: 20, right: 24, display: 'flex', alignItems: 'baseline', gap: 10, textShadow: '0 3px 16px rgba(0,0,0,0.9)' }}>
+          <span style={{ fontSize: 15, fontWeight: 700, color: '#00e5ff' }}>G{hud.gear < 0 ? 'R' : hud.gear}</span>
+          <span style={{ fontSize: 56, fontWeight: 800, fontStyle: 'italic', lineHeight: 0.9, fontVariantNumeric: 'tabular-nums' }}>{hud.speedKmh}</span>
+          <span style={{ fontSize: 12, opacity: 0.8 }}>KM/H</span>
+        </div>
+        <div style={{ position: 'absolute', bottom: 16, left: 22, width: 160, height: 5, background: 'rgba(255,255,255,0.22)' }}>
+          <div style={{ width: `${Math.max(0, Math.min(100, hud.nitro))}%`, height: '100%', background: '#ffe34d' }} />
+        </div>
+        {hud.countdownLabel && <div style={{ position: 'absolute', top: '34%', left: '50%', transform: 'translate(-50%,-50%)', fontFamily: 'var(--font-display)', fontSize: 108, fontWeight: 900 }}>{hud.countdownLabel}</div>}
+      </div>
+    );
+  }
 
   return (
     <div className="hud-layer no-select" style={{ fontSize: `${textScale * 100}%` }}>

@@ -9,7 +9,7 @@ import {
   VEHICLE_CLASSES,
 } from '../vehicles/vehicleCatalog';
 import { ShowroomController } from '../engine/showroomController';
-import type { DecalStyle, VehicleClass, VehicleUpgradeLevels, WheelStyle } from '../types/game';
+import type { DecalStyle, PaintFinish, VehicleClass, VehicleUpgradeLevels, WheelStyle } from '../types/game';
 import { formatCredits, upgradeCost } from '../utils/format';
 
 const PAINT_SWATCHES = [
@@ -216,6 +216,12 @@ export const GarageScreen: React.FC = () => {
             </div>
 
             <div>
+              <div style={{ fontSize: 11, color: '#94a3b8', marginBottom: 6 }}>PAINT FINISH</div>
+              <div style={{ display: 'flex', gap: 6, marginBottom: 10 }}>
+                {(['metallic', 'matte', 'pearlescent'] as PaintFinish[]).map((fin) => (
+                  <button key={fin} className={`vx-btn ${(owned.customization.finish ?? 'metallic') === fin ? 'vx-btn-primary' : ''}`} style={{ flex: 1, padding: '4px 6px', fontSize: 10 }} onClick={() => customizeVehicle(spec.id, { finish: fin, metallic: fin === 'matte' ? 0.15 : fin === 'pearlescent' ? 0.96 : 0.88, clearcoat: fin === 'matte' ? 0.08 : 1.0 })}><span>{fin}</span></button>
+                ))}
+              </div>
               <div style={{ fontSize: 11, color: '#94a3b8', marginBottom: 6 }}>ACCENT & CALIPERS</div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                 {PAINT_SWATCHES.slice(0, 8).map((hex) => (

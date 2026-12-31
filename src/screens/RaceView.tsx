@@ -24,6 +24,10 @@ export const RaceView: React.FC<RaceViewProps> = ({ isReplay = false }) => {
   const [hud, setHud] = useState<HUDTelemetrySnapshot | null>(null);
   const [spline, setSpline] = useState<TrackSpline | null>(null);
   const [replaySpeed, setReplaySpeed] = useState(1);
+  const [photoMode, setPhotoMode] = useState(false);
+  const [photoAngle, setPhotoAngle] = useState(0.55);
+  const [photoFov, setPhotoFov] = useState(0.9);
+  const [hideHud, setHideHud] = useState(false);
 
   const track = getTrackById(isReplay && lastReplayResult ? lastReplayResult.trackId : raceSetup.trackId);
   const vehicle = getVehicleById(isReplay && lastReplayResult ? lastReplayResult.vehicleId : raceSetup.vehicleId);
@@ -149,12 +153,13 @@ export const RaceView: React.FC<RaceViewProps> = ({ isReplay = false }) => {
       )}
 
       {/* Screenshot-faithful Race HUD */}
-      {loaded && hud && (
+      {loaded && hud && !hideHud && !photoMode && (
         <RaceHUD
           hud={hud}
           spline={spline}
           mode={isReplay ? 'quick' : raceSetup.mode}
           textScale={save.settings.graphics.textScale}
+          hudTheme={save.settings.graphics.hudTheme ?? 'sport'}
           onPause={() => ctrlRef.current?.togglePause()}
           onToggleTouchDrive={() => ctrlRef.current?.setTouchDrive(!hud.touchDrive)}
           onCycleCamera={() => ctrlRef.current?.cycleCamera()}
@@ -219,6 +224,17 @@ export const RaceView: React.FC<RaceViewProps> = ({ isReplay = false }) => {
         </div>
       )}
 
+      {/* Photo Mode Overlay */}
+      {photoMode && (
+        <div className="vx-panel" style={{ position: 'fixed', bottom: 18, left: '50%', transform: 'translateX(-50%)', zIndex: 48, display: 'flex', alignItems: 'center', gap: 12, padding: '10px 18px' }}>
+          <span style={{ fontSize: 12, color: '#00e5ff', fontWeight: 700, letterSpacing: '0.14em' }}>PHOTO MODE</span>
+          <label style={{ fontSize: 11, display: 'flex', alignItems: 'center', gap: 6 }}>Orbit <input type="range" min={-3.14} max={3.14} step={0.05} value={photoAngle} onChange={(e) => { const v = Number(e.target.value); setPhotoAngle(v); ctrlRef.current?.setPhotoMode(true, v, photoFov); }} /></label>
+          <label style={{ fontSize: 11, display: 'flex', alignItems: 'center', gap: 6 }}>FOV <input type="range" min={0.45} max={1.35} step={0.02} value={photoFov} onChange={(e) => { const v = Number(e.target.value); setPhotoFov(v); ctrlRef.current?.setPhotoMode(true, photoAngle, v); }} /></label>
+          <button className="vx-btn vx-btn-primary" style={{ padding: '4px 10px', fontSize: 11 }} onClick={() => { const c = canvasRef.current; if (!c) return; const a = document.createElement('a'); a.href = c.toDataURL('image/png'); a.download = 'velocityx-photo.png'; a.click(); }}><span>Save PNG</span></button>
+          <button className="vx-btn" style={{ padding: '4px 10px', fontSize: 11 }} onClick={() => { setPhotoMode(false); setHideHud(false); ctrlRef.current?.setPhotoMode(false); setPaused(true); }}><span>Close</span></button>
+        </div>
+      )}
+
       {/* Pause Modal */}
       {paused && (
         <div
@@ -253,12 +269,8 @@ export const RaceView: React.FC<RaceViewProps> = ({ isReplay = false }) => {
               <button className="vx-btn" onClick={handleRestart}>
                 <span>Restart Race</span>
               </button>
-              <button
-                className="vx-btn"
-                onClick={() => ctrlRef.current?.cycleCamera()}
-              >
-                <span>Switch Camera</span>
-              </button>
+              <button className="vx-btn" onClick={() => ctrlRef.current?.cycleCamera()}><span>Switch Camera</span></button>
+              <button className="vx-btn" onClick={() => { setPhotoMode(true); setPaused(false); ctrlRef.current?.setPaused(true); ctrlRef.current?.setPhotoMode(true, photoAngle, photoFov); }}><span>Photo Mode</span></button>
               <button
                 className="vx-btn vx-btn-danger"
                 onClick={() => setScreen('menu')}

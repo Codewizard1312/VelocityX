@@ -1,7 +1,7 @@
-# VelocityX 3.0 — Ultimate Street Racing
+# VelocityX 4.0 — Photorealistic Street Racing
 
 [![Play Live on Vercel](https://img.shields.io/badge/PLAY%20LIVE%20NOW-velocityx--beta.vercel.app-00e5ff?style=for-the-badge&logo=vercel&logoColor=white)](https://velocityx-beta.vercel.app)
-[![GitHub Release](https://img.shields.io/badge/Release-v3.0.0-ff2e93?style=for-the-badge&logo=github)](https://github.com/Codewizard1312/VelocityX/releases/tag/v3.0.0)
+[![GitHub Release](https://img.shields.io/badge/Release-v4.0.0-ff2e93?style=for-the-badge&logo=github)](https://github.com/Codewizard1312/VelocityX/releases/tag/v4.0.0)
 
 ### 🎮 Live Game Link: **[https://velocityx-beta.vercel.app](https://velocityx-beta.vercel.app)**
 
@@ -168,3 +168,13 @@ npm run preview    # Preview production bundle
 | ![Singapore Midnight](docs/screenshots/v3-08-singapore-night.png) | ![Grand Prix Arena](docs/screenshots/v3-09-grand-prix.png) |
 
 - [V3.0 Baseline Audit & Resolutions](docs/V3_BASELINE_AUDIT.md)
+
+## V4.0 Showcase — 3 HUD Themes, 3D Racing Line, Palms & Wet Reflections
+
+| VelocityX Sport HUD (Himalaya + 3D Racing Line) | VelocityX Street HUD (Tokyo Night + Circular Gauges) |
+| --- | --- |
+| ![Sport HUD](docs/screenshots/v4-01-himalaya-sport-hud.png) | ![Street HUD](docs/screenshots/v4-02-tokyo-street-hud.png) |
+
+| VelocityX Minimal HUD (Dubai Sunset + Palms) | Monaco Coastal (Palms + Marina) |
+| --- | --- |
+| ![Minimal HUD](docs/screenshots/v4-03-dubai-minimal-palms.png) | ![Monaco Palms](docs/screenshots/v4-04-monaco-palms.png) |

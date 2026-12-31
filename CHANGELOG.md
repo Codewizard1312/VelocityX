@@ -1,5 +1,14 @@
 # Changelog
 
+## v7.1.0 — 2026-12-31
+### Artist-Authored CC BY 4.0 GLB Upgrade — Vanguard GTR
+- Replaced **only** `vanguard-gtr` with the real artist-authored **BMW M4 Competition M Package** GLB (`22,739,084 bytes`, **206,593 triangles**, 30 meshes, 28 PBR materials, 12 embedded textures, **CC BY 4.0** by SRT Performance™ via Sketchfab `oyM8P` / `coopercodes/bmwGLB`). Zero `build_vehicle_glbs.py` / primitive geometry used for `vanguard-gtr`.
+- Removed obsolete parametric `public/assets/vehicles/vanguard-gtr/lod1.glb`.
+- Wired real material slots (`Meshesbody151Mtl`, `Meshesm8rim*`, `Caliper1Mtl`, `Mesheswindows1Mtl`, `Meshesheadlight*`, `Meshesredlight*` / `Meshestail*`), auto X/Z orientation handling, and `loadToken` async guard in `ShowroomController` to prevent empty turntable races.
+- Added full CC BY 4.0 attribution in `ASSET_CREDITS.md`, `public/assets/manifests/asset-licenses.json`, and `docs/ASSET_INVENTORY.md`.
+- Polished Showroom key light (`1.75`) and started volumetric headlight cones disabled during dry daylight countdowns.
+- Captured real before/after proof screenshots: `v7-garage-vanguard-gtr.png` (before) → `v8-vanguard-front34.png`, `v8-vanguard-wheel.png`, `v8-vanguard-race.png` (after).
+
 ## v7.0.0 — 2026-12-31
 ### GLB Fleet, Real Recorded Audio, Extended Tracks & Zero-Warning Lint
 - Authored **24 distinct multi-part smooth-shaded GLB vehicles + 24 LOD1 opponent variants (48 `.glb` files)** via `tools/build_vehicle_glbs.py` v2 (flush curved glass carved from body shell, outward-normal winding, recessed wheel arches, separate tire/rim/disc/caliper nodes). Preserved Khronos `CarConcept.glb` (CC BY 4.0) for flagship `velocity-hyperx`.

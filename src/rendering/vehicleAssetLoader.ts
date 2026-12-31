@@ -54,7 +54,6 @@ const GLB_REGISTRY: Record<string, string> = {
 };
 
 const LOD1_REGISTRY: Record<string, string> = {
-  'vanguard-gtr': '/assets/vehicles/vanguard-gtr/lod1.glb',
   'raijin-r34': '/assets/vehicles/raijin-r34/lod1.glb',
   'kitsune-z35': '/assets/vehicles/kitsune-z35/lod1.glb',
   'aether-lm': '/assets/vehicles/aether-lm/lod1.glb',
@@ -135,6 +134,21 @@ export async function loadRealGlbVehicleRig(
       max = Vector3.Maximize(max, bb.maximumWorld);
     }
 
+    const rawSpanX = Math.max(0.01, max.x - min.x);
+    const rawSpanZ = Math.max(0.01, max.z - min.z);
+    if (rawSpanX > rawSpanZ * 1.15) {
+      modelWrap.rotation.set(0, Math.PI * 0.5, 0);
+      modelWrap.computeWorldMatrix(true);
+      min = new Vector3(Infinity, Infinity, Infinity);
+      max = new Vector3(-Infinity, -Infinity, -Infinity);
+      for (const m of result.meshes) {
+        if (m.getTotalVertices() === 0) continue;
+        m.computeWorldMatrix(true);
+        const bb = m.getBoundingInfo().boundingBox;
+        min = Vector3.Minimize(min, bb.minimumWorld);
+        max = Vector3.Maximize(max, bb.maximumWorld);
+      }
+    }
     const rawLen = Math.max(0.1, max.z - min.z);
     const targetLen = Math.max(4.4, spec.body.length);
     const scale = targetLen / rawLen;
@@ -167,7 +181,7 @@ export async function loadRealGlbVehicleRig(
       if (!(rawMat instanceof PBRMaterial)) continue;
       const n = rawMat.name.toLowerCase();
       if (!result.meshes.some((m) => m.material === rawMat)) continue;
-      if (n.includes('paint 1')) {
+      if (n.includes('paint 1') || n.includes('meshesbody151')) {
         paintMats.push(rawMat);
         rawMat.clearCoat.isEnabled = true;
         rawMat.clearCoat.intensity = customization.clearcoat;
@@ -175,15 +189,15 @@ export async function loadRealGlbVehicleRig(
         rawMat.environmentIntensity = 1.65;
       } else if (n.includes('paint 2')) {
         accentMats.push(rawMat);
-      } else if (n.includes('rim')) {
+      } else if (n.includes('rim') || n.includes('m8rim')) {
         rimMats.push(rawMat);
-      } else if (n.includes('brake') && !n.includes('light')) {
+      } else if ((n.includes('brake') && !n.includes('light')) || n.includes('caliper')) {
         caliperMats.push(rawMat);
-      } else if (n.includes('brakelight')) {
+      } else if (n.includes('brakelight') || n.includes('redlight') || n.includes('meshestail')) {
         brakeLightMats.push(rawMat);
-      } else if (n.includes('headlight')) {
+      } else if (n.includes('headlight') || n.includes('meshesled11')) {
         headLightMats.push(rawMat);
-      } else if (n.includes('glass')) {
+      } else if (n.includes('glass') || n.includes('mesheswindows')) {
         rawMat.environmentIntensity = 1.8;
       }
       if (isGhost) rawMat.alpha = 0.35;
@@ -200,14 +214,16 @@ export async function loadRealGlbVehicleRig(
       const rCol = Color3.FromHexString(c.wheelColor || '#c8d0dc');
       const isMatte = c.finish === 'matte';
       for (const m of paintMats) {
-        tuneAutomotivePaint(m, c.paintColor, c.finish ?? (isMatte ? 'matte' : 'metallic'), c.metallic, c.clearcoat, flakeTex);
+        tuneAutomotivePaint(m, c.paintColor, c.finish ?? (isMatte ? 'matte' : 'metallic'), c.metallic, c.clearcoat, m.name.toLowerCase().includes('meshesbody151') ? null : flakeTex);
       }
       for (const m of accentMats) m.albedoColor = aCol;
       for (const m of caliperMats) m.albedoColor = calCol;
       for (const m of rimMats) {
-        m.albedoColor = rCol;
-        m.metallic = 0.95;
-        m.roughness = 0.18;
+        if (!m.name.toLowerCase().includes('m8rim')) {
+          m.albedoColor = rCol;
+          m.metallic = 0.95;
+          m.roughness = 0.18;
+        }
       }
     };
     applyPaint(customization);
@@ -270,7 +286,7 @@ export async function loadRealGlbVehicleRig(
 
     // Debug metadata for acceptance checks
     const triCount = Math.round(result.meshes.reduce((sum: number, m: AbstractMesh) => sum + (m.getTotalIndices() || 0) / 3, 0));
-    (scene as any).__vxVehicleAsset = {
+    (scene as any).__vxVehicleAsset = (window as any).__vxVehicleAsset = {
       path: url,
       source: 'glb',
       triangles: triCount,

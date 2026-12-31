@@ -688,7 +688,7 @@ export const FEATURED_VEHICLE_MAPPING: Record<string, { legacyEquivalentId: stri
 export const FEATURED_VEHICLES: VehicleSpec[] = [
   {
     id: 'vanguard-gtr', name: 'Vanguard GTR', brand: 'VelocityX Touring', vehicleClass: 'B', drivetrain: 'RWD',
-    price: 0, unlockLevel: 1, defaultColor: '#dce3ec', accentColor: '#0e4fd8', interiorColor: '#161b24',
+    price: 0, unlockLevel: 1, defaultColor: '#98b4d4', accentColor: '#0e4fd8', interiorColor: '#161b24',
     tagline: 'Silver touring coupe with diagonal blue livery, flared arches & sharp RWD V8 turn-in (493 HP).',
     stats: { topSpeedKmh: 310, acceleration: 86, handling: 91, braking: 89, grip: 88, nitroCapacity: 84, massKg: 1180, maxTorqueNm: 540, gearRatios: [3.35,2.18,1.56,1.2,0.95,0.77], finalDrive: 3.45, downforce: 0.92, dragCoeff: 0.28 },
     body: { length: 4.49, width: 1.92, height: 1.32, wheelRadius: 0.34, wheelWidth: 0.27, cabinOffsetZ: -0.08, cabinLength: 1.82, cabinHeight: 0.44, wingStyle: 'gt', tailStyle: 'dual', exhaustLayout: 'quad-low', finSpine: false, splitterSize: 0.28, diffuserFins: 5 },

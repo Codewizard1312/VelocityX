@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@babylonjs/core": "^7.54.3",
+    "@babylonjs/loaders": "^7.54.3",
     "@dimforge/rapier3d-compat": "^0.21.0",
     "@supabase/supabase-js": "^2.121.0",
     "idb": "^8.0.2",

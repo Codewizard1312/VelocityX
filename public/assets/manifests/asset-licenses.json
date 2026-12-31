@@ -1,0 +1,93 @@
+{
+  "assets": [
+    {
+      "name": "CarConcept (Flagship Velocity HyperX)",
+      "creator": "Eric Chadwick / Darmstadt Graphics Group GmbH (from CC0 base by Unity Fan)",
+      "url": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept",
+      "license": "CC BY 4.0",
+      "attribution": "© 2024 Darmstadt Graphics Group GmbH — Eric Chadwick (CC BY 4.0)",
+      "path": "public/assets/vehicles/velocity-hyperx/model.glb",
+      "modifications": "Loaded asynchronously via Babylon GLTFLoader, normalized scale/orientation, customized PBR paint/caliper/rim colors, added dynamic nitro exhaust flames"
+    },
+    {
+      "name": "studio_small_09_1k.hdr",
+      "creator": "Poly Haven (Sergej Majboroda)",
+      "url": "https://polyhaven.com/a/studio_small_09",
+      "license": "CC0 1.0",
+      "attribution": "None required",
+      "path": "public/assets/hdri/studio/studio_small_09_1k.hdr"
+    },
+    {
+      "name": "daylight_1k.hdr (kloofendal_48d_partly_cloudy_puresky)",
+      "creator": "Poly Haven",
+      "url": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky",
+      "license": "CC0 1.0",
+      "attribution": "None required",
+      "path": "public/assets/hdri/daylight/daylight_1k.hdr"
+    },
+    {
+      "name": "sunset_1k.hdr (venice_sunset)",
+      "creator": "Poly Haven",
+      "url": "https://polyhaven.com/a/venice_sunset",
+      "license": "CC0 1.0",
+      "attribution": "None required",
+      "path": "public/assets/hdri/sunset/sunset_1k.hdr"
+    },
+    {
+      "name": "night_1k.hdr (shanghai_bund)",
+      "creator": "Poly Haven",
+      "url": "https://polyhaven.com/a/shanghai_bund",
+      "license": "CC0 1.0",
+      "attribution": "None required",
+      "path": "public/assets/hdri/night/night_1k.hdr"
+    },
+    {
+      "name": "asphalt_pit_lane PBR set",
+      "creator": "Poly Haven",
+      "url": "https://polyhaven.com/a/asphalt_pit_lane",
+      "license": "CC0 1.0",
+      "attribution": "None required",
+      "path": "public/assets/textures/asphalt/pit_lane/"
+    },
+    {
+      "name": "asphalt_02 PBR set",
+      "creator": "Poly Haven",
+      "url": "https://polyhaven.com/a/asphalt_02",
+      "license": "CC0 1.0",
+      "attribution": "None required",
+      "path": "public/assets/textures/asphalt/highway/"
+    },
+    {
+      "name": "concrete_floor_worn_001 PBR set",
+      "creator": "Poly Haven",
+      "url": "https://polyhaven.com/a/concrete_floor_worn_001",
+      "license": "CC0 1.0",
+      "attribution": "None required",
+      "path": "public/assets/textures/concrete/showroom/"
+    },
+    {
+      "name": "rock_face_03 PBR set",
+      "creator": "Poly Haven",
+      "url": "https://polyhaven.com/a/rock_face_03",
+      "license": "CC0 1.0",
+      "attribution": "None required",
+      "path": "public/assets/textures/terrain/rock/"
+    },
+    {
+      "name": "aerial_grass_rock PBR set",
+      "creator": "Poly Haven",
+      "url": "https://polyhaven.com/a/aerial_grass_rock",
+      "license": "CC0 1.0",
+      "attribution": "None required",
+      "path": "public/assets/textures/terrain/grass/"
+    },
+    {
+      "name": "sand_02 PBR set",
+      "creator": "Poly Haven",
+      "url": "https://polyhaven.com/a/sand_02",
+      "license": "CC0 1.0",
+      "attribution": "None required",
+      "path": "public/assets/textures/terrain/sand/"
+    }
+  ]
+}

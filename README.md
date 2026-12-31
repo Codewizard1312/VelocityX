@@ -1,7 +1,7 @@
-# VelocityX 4.0 — Photorealistic Street Racing
+# VelocityX 5.0 — Real Asset Street Racing
 
 [![Play Live on Vercel](https://img.shields.io/badge/PLAY%20LIVE%20NOW-velocityx--beta.vercel.app-00e5ff?style=for-the-badge&logo=vercel&logoColor=white)](https://velocityx-beta.vercel.app)
-[![GitHub Release](https://img.shields.io/badge/Release-v4.0.0-ff2e93?style=for-the-badge&logo=github)](https://github.com/Codewizard1312/VelocityX/releases/tag/v4.0.0)
+[![GitHub Release](https://img.shields.io/badge/Release-v5.0.0-ff2e93?style=for-the-badge&logo=github)](https://github.com/Codewizard1312/VelocityX/releases/tag/v5.0.0)
 
 ### 🎮 Live Game Link: **[https://velocityx-beta.vercel.app](https://velocityx-beta.vercel.app)**
 
@@ -119,14 +119,25 @@ npm run preview    # Preview production bundle
 ## Performance Notes & Low-End Hardware
 
 - Dedicated **`LOW` preset** disables heavy shadows, bloom, and particle limits and drops resolution scale to `72%` for **Intel Core i5 11th Gen / integrated graphics / 8 GB RAM** laptops.
-- Procedural textures and geometry avoid large multi-MB downloads so initial load is fast even on modest connections.
+- Real assets (`CarConcept.glb`, 4 HDRIs, 6 PBR texture sets — 29.09 MB total) load asynchronously with clean procedural fallbacks while keeping the core JS bundle lean.
 
-## Known Limitations & Roadmap
+## V5.0 Real Assets Integrated (`public/assets/` — 25 files, 29.09 MB)
 
-- Vehicle physics uses a deterministic pure-TypeScript 60 Hz arcade kernel instead of Rapier 3D WASM to eliminate startup stalls and keep Vitest execution instantaneous.
-- All 3D vehicles and environments are procedurally generated from original parametric geometry; optional custom Blender glTF/GLB assets can be swapped in via `src/rendering/vehicleBuilder.ts`.
-- Leaderboards are local (IndexedDB) to honor the zero-paid-backend requirement.
-- **Roadmap:** glTF/GLB vehicle import pipeline, KTX2/Meshopt compression, Playwright visual E2E screenshots, and offline RL agent training benchmark.
+- **1 Real Supercar GLB (`CC BY 4.0`):** Khronos `CarConcept.glb` (`11,502.6 KB`) integrated as the flagship **Velocity HyperX** with real recessed wheel arches, drilled brake discs, calipers, forged alloy rims, clear glass, red bucket seats, wipers, steering/spinning wheels, live paint customization, brake/headlight emissives, and nitro flames.
+- **4 Real Poly Haven CC0 1K HDRIs:** `studio_small_09_1k.hdr`, `daylight_1k.hdr`, `sunset_1k.hdr`, and `night_1k.hdr` loaded via Babylon `HDRCubeTexture`.
+- **6 Real Poly Haven CC0 Scanned PBR Texture Sets (18 × 1K JPEG maps):** `asphalt_pit_lane`, `asphalt_02`, `concrete_floor_worn_001`, `rock_face_03`, `aerial_grass_rock`, and `sand_02`.
+- **Luxury Photography Studio Showroom:** Curved dark charcoal cyclorama, overhead softboxes, vertical cyan accent strips, ACES tone mapping, real **Babylon `MirrorTexture`** reflective concrete floor, and 4 Garage camera presets (`3/4 Front`, `Rear`, `Side`, `Wheel & Brake`).
+- Full license inventory: [`ASSET_CREDITS.md`](./ASSET_CREDITS.md) and [`public/assets/manifests/asset-licenses.json`](./public/assets/manifests/asset-licenses.json).
+
+## Known Limitations (Honest Status)
+
+- **1 of 15 vehicles uses a real GLB model:** *Velocity HyperX* uses Khronos `CarConcept.glb` (with its original rear `KHRONOS` license plate preserved under CC BY 4.0). The other 14 selectable cars and AI opponents still use procedural fallback meshes.
+- **Audio is synthesized:** Engine, turbo, nitro, screech, rain, and UI sounds are generated via Web Audio API (0 recorded audio files currently bundled).
+- **Track props:** Roads and terrain use scanned Poly Haven PBR textures, while trackside buildings, alpine trees, and props are still primarily procedural.
+- **Physics:** Uses a deterministic 60 Hz TypeScript arcade kernel by default with an optional lazy-loaded Rapier 3D compatibility adapter (`src/physics/rapierAdapter.ts`).
+- **AI/ML:** Rule-based spline opponents + statistical skill estimator + an offline-trained OpenAI-ES neural policy (`ml/train_policy.py` → `public/assets/ml/policy_weights.json`, 486,504 steps). Not deep PPO/RLHF.
+- **Leaderboards:** Local IndexedDB works offline; Supabase 7-table schema is ready in `supabase/migrations/001_velocityx_leaderboard.sql` (free-tier project slot currently full at 2/2).
+- **E2E FPS Note:** Playwright screenshots run under headless Chromium SwiftShader software rendering, which does not represent real GPU frame rates.
 
 ---
 
@@ -136,7 +147,17 @@ npm run preview    # Preview production bundle
 **License:** [MIT License](./LICENSE) — Open-source original code. See [ASSET_CREDITS.md](./ASSET_CREDITS.md) for asset attribution.
 
 
-## Actual Gameplay Screenshots (Captured via Playwright Chromium WebGL 2)
+## V5.0 Showcase — Real Khronos CarConcept GLB, Poly Haven HDRIs & MirrorTexture Showroom
+
+| Unobstructed Main Menu (Real GLB + MirrorTexture Studio) | Himalayan Drift (Real GLB + Scanned PBR Asphalt) |
+| --- | --- |
+| ![V5 Main Menu](docs/screenshots/v5-final-menu.png) | ![V5 Himalayan Drift](docs/screenshots/v5-final-himalaya-day.png) |
+
+| Showroom Garage — Wheel, Drilled Brake Disc & Caliper Detail |
+| --- |
+| ![V5 Wheel and Brake Closeup](docs/screenshots/v5-04-wheel-brake-closeup.png) |
+
+## Earlier Releases — Gameplay Screenshots (Captured via Playwright Chromium WebGL 2)
 
 | Main Menu (3D Showroom) | Garage Showroom |
 | --- | --- |

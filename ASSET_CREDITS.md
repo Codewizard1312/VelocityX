@@ -1,12 +1,33 @@
 # Asset Credits & Licensing
 
-All VelocityX core visual, audio, and 3D assets are **100% originally generated at runtime** — zero commercial game assets, models, logos, or copyrighted music are bundled.
+VelocityX v5.0 combines **real, legally redistributable 3D/HDRI/PBR assets** (listed below and tracked in [`public/assets/manifests/asset-licenses.json`](./public/assets/manifests/asset-licenses.json)) with original runtime-generated fallback models and procedural Web Audio synthesis. Zero commercial game assets, ripped models, logos, or copyrighted music are bundled.
 
-| Asset Category | Creator | Source | License | Modifications |
+## Real Downloaded Assets (`public/assets/`)
+
+| Asset | File / Directory | Size | Creator | Source | License | Attribution / Modifications |
+| --- | --- | --- | --- | --- | --- | --- |
+| **CarConcept** (Flagship *Velocity HyperX*) | `public/assets/vehicles/velocity-hyperx/model.glb` | 11,502.6 KB | Eric Chadwick / Darmstadt Graphics Group GmbH (from CC0 base by Unity Fan) | [Khronos glTF-Sample-Assets](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept) | **CC BY 4.0** | © 2024 Darmstadt Graphics Group GmbH — Eric Chadwick (CC BY 4.0). Loaded via `@babylonjs/loaders/glTF`; normalized scale/orientation, customized metallic paint/accent/caliper/rim PBR materials, wheel steer/spin nodes, brake/headlight emissives, nitro flames. Original rear `KHRONOS` plate preserved. |
+| `studio_small_09_1k.hdr` | `public/assets/hdri/studio/studio_small_09_1k.hdr` | 1,577.4 KB | Poly Haven (Sergej Majboroda) | [polyhaven.com/a/studio_small_09](https://polyhaven.com/a/studio_small_09) | **CC0 1.0** | None required — showroom IBL & reflections |
+| `daylight_1k.hdr` (`kloofendal_48d_partly_cloudy_puresky`) | `public/assets/hdri/daylight/daylight_1k.hdr` | 1,401.5 KB | Poly Haven | [polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) | **CC0 1.0** | None required — daytime track IBL & skybox |
+| `sunset_1k.hdr` (`venice_sunset`) | `public/assets/hdri/sunset/sunset_1k.hdr` | 1,406.6 KB | Poly Haven | [polyhaven.com/a/venice_sunset](https://polyhaven.com/a/venice_sunset) | **CC0 1.0** | None required — sunset track IBL & skybox |
+| `night_1k.hdr` (`shanghai_bund`) | `public/assets/hdri/night/night_1k.hdr` | 1,601.9 KB | Poly Haven | [polyhaven.com/a/shanghai_bund](https://polyhaven.com/a/shanghai_bund) | **CC0 1.0** | None required — night track IBL & skybox |
+| `asphalt_pit_lane` PBR set (diffuse/normal/roughness) | `public/assets/textures/asphalt/pit_lane/` | 2,466.4 KB | Poly Haven | [polyhaven.com/a/asphalt_pit_lane](https://polyhaven.com/a/asphalt_pit_lane) | **CC0 1.0** | None required — circuit asphalt |
+| `asphalt_02` PBR set (diffuse/normal/roughness) | `public/assets/textures/asphalt/highway/` | 2,457.0 KB | Poly Haven | [polyhaven.com/a/asphalt_02](https://polyhaven.com/a/asphalt_02) | **CC0 1.0** | None required — highway/street asphalt |
+| `concrete_floor_worn_001` PBR set (diffuse/normal/roughness) | `public/assets/textures/concrete/showroom/` | 402.0 KB | Poly Haven | [polyhaven.com/a/concrete_floor_worn_001](https://polyhaven.com/a/concrete_floor_worn_001) | **CC0 1.0** | None required — showroom floor underneath `MirrorTexture` |
+| `rock_face_03` PBR set (diffuse/normal/roughness) | `public/assets/textures/terrain/rock/` | 2,649.2 KB | Poly Haven | [polyhaven.com/a/rock_face_03](https://polyhaven.com/a/rock_face_03) | **CC0 1.0** | None required — rock & cliff terrain |
+| `aerial_grass_rock` PBR set (diffuse/normal/roughness) | `public/assets/textures/terrain/grass/` | 1,888.4 KB | Poly Haven | [polyhaven.com/a/aerial_grass_rock](https://polyhaven.com/a/aerial_grass_rock) | **CC0 1.0** | None required — alpine/coastal terrain |
+| `sand_02` PBR set (diffuse/normal/roughness) | `public/assets/textures/terrain/sand/` | 2,429.4 KB | Poly Haven | [polyhaven.com/a/sand_02](https://polyhaven.com/a/sand_02) | **CC0 1.0** | None required — desert terrain |
+
+**Total real asset files:** 1 GLB supercar + 4 HDRIs + 6 PBR texture sets (18 × 1K JPEG maps) + license manifest & ES neural policy = **25 files (29.09 MB)**.
+
+## Original Procedural / Runtime Assets & Software
+
+| Asset Category | Creator | Source | License | Notes |
 | --- | --- | --- | --- | --- |
-| 3D Vehicle Models (15 cars + Security Cruiser) | Ayush Bhushan | Procedural TypeScript (`src/rendering/vehicleBuilder.ts`) | MIT | Original parametric hypercar designs |
-| 3D Environments & Tracks (6 circuits + Helicopter) | Ayush Bhushan | Procedural TypeScript (`src/rendering/trackBuilder.ts`) | MIT | Spline-generated meshes & props |
-| Road, Carbon, Curb, Building, Plate & Particle Textures | Ayush Bhushan | Procedural HTML5 Canvas (`src/rendering/textures.ts`) | MIT | Synthesized in-browser |
-| Engine, Turbo, Nitro, Screech, Rain & UI Audio | Ayush Bhushan | Procedural Web Audio API (`src/audio/audioEngine.ts`) | MIT | Synthesized in-browser |
+| Fallback 3D Vehicle Models (14 non-flagship cars + AI opponents + Security Cruiser) | Ayush Bhushan | `src/rendering/vehicleBuilder.ts` | MIT | Parametric geometry with widened bright alloy rims; used when no per-car GLB is assigned |
+| 3D Environments, Track Geometry & Props (6 circuits + Helicopter) | Ayush Bhushan | `src/rendering/trackBuilder.ts` | MIT | Spline-generated tracks paired with Poly Haven scanned PBR asphalt & terrain textures |
+| Supplementary Procedural Canvas Textures (lane markings, curbs, neon signs, carbon, particles) | Ayush Bhushan | `src/rendering/textures.ts` | MIT | Synthesized in-browser |
+| Engine, Turbo, Nitro, Screech, Rain & UI Audio | Ayush Bhushan | `src/audio/audioEngine.ts` | MIT | **Synthesized** via Web Audio API (0 recorded audio files currently bundled) |
+| Offline ES Racing Policy Weights | Ayush Bhushan | `ml/train_policy.py` → `public/assets/ml/policy_weights.json` | MIT | Trained offline via OpenAI Evolution Strategies |
 | UI Icons | Lucide Contributors | `lucide-react` | ISC | Used in UI navigation & buttons |
 | Web Fonts (`Orbitron`, `Chakra Petch`, `Rajdhani`) | Google Fonts Authors | Google Fonts CSS | SIL OFL 1.1 | Loaded via `<link>` with system fallbacks |

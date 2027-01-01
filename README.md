@@ -49,7 +49,7 @@
 - **Procedural Web Audio Synthesizer:** RPM-mapped harmonic engine, turbo whine, nitro burst/shockwave, tire screech, wind, rain ambience, collisions, horn, countdown, and UI effects — 100% original and offline-ready.
 - **IndexedDB Persistence:** Saves driver profile, credits, XP, levels, unlocked vehicles, upgrades, customizations, career stars, achievements, local leaderboards, and best-lap ghost replays. Supports JSON export/import.
 
----
+--
 
 ## Controls
 
